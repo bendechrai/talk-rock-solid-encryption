@@ -227,7 +227,7 @@ export function Remote({ scenes, token }: { scenes: Scene[]; token: string }) {
           </section>
           {following && (
             <section className="remote-following">
-              <figure className="remote-slide remote-next" aria-hidden="true">
+              <figure className="remote-slide remote-preview" aria-hidden="true">
                 <Deck scenes={shown} mirror={following.position} still />
               </figure>
               <div>

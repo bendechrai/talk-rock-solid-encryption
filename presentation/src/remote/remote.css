@@ -37,7 +37,7 @@
 .remote-slide { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 .remote-slide .viewport { position: absolute; }
 /* The next slide is only to look at. */
-.remote-next { pointer-events: none; }
+.remote-preview { pointer-events: none; }
 .remote-notes { padding-top: 14px; }
 .remote-notes p { margin: 0 0 14px; }
 .remote-where { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 16px; }
