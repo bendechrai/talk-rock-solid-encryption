@@ -22,6 +22,11 @@ function clamp(scenes: Scene[], position: Position): Position {
   return { scene, step };
 }
 
+/** True when `a` is further into the talk than `b`. */
+function after(a: Position, b: Position): boolean {
+  return a.scene > b.scene || (a.scene === b.scene && a.step > b.step);
+}
+
 function fromHash(scenes: Scene[]): Position {
   const [, id, step] = window.location.hash.split('/');
   const scene = scenes.findIndex((s) => s.id === id);
@@ -49,8 +54,14 @@ function isControl(target: EventTarget | null): boolean {
  * presenter's notes window: it shows the place it is given and never moves by itself, so every key
  * and click belongs to whatever is on the slide.
  */
-export function Deck({ scenes, follow, mirror, still = false }: {
+export function Deck({ scenes, talk, onTalk, live = false, follow, mirror, still = false }: {
   scenes: Scene[]; follow?: string; mirror?: RemotePosition | null;
+  /** The presenter's own stage: connect straight away, so the room can follow from the first slide. */
+  live?: boolean;
+  /** Which cut of the talk `scenes` is. The stage tells its notes window and followers. */
+  talk?: string;
+  /** Told when the notes window asks for a different cut, or a follower finds the stage is giving one. */
+  onTalk?: (talk: string) => void;
   /** With `mirror`: jump to each place instead of playing the step that leads to it. */
   still?: boolean;
 }) {
@@ -62,6 +73,14 @@ export function Deck({ scenes, follow, mirror, still = false }: {
   /** Set when the browser refused to open the notes window, to offer it as a link instead. */
   const [notesBlocked, setNotesBlocked] = useState(false);
   const [audienceCode, setAudienceCode] = useState(false);
+
+  // Someone following goes where the stage goes, may go back over what has been covered, and
+  // may not go past it. Going back stops them following until they ask to catch up.
+  /** Where the stage is now, and the furthest it has been. Null until the stage says. */
+  const stageAt = useRef<Position | null>(null);
+  const covered = useRef<Position | null>(null);
+  const inStep = useRef(true);
+  const [synced, setSynced] = useState(true);
 
   const stage = useRef<HTMLDivElement>(null);
   const current = useRef(position);
@@ -83,7 +102,12 @@ export function Deck({ scenes, follow, mirror, still = false }: {
   }, [scenes]);
 
   const moveTo = useCallback((next: Position, animate = false) => {
-    const target = clamp(scenes, next);
+    let target = clamp(scenes, next);
+    if (covered.current && after(target, covered.current)) target = covered.current;
+    if (stageAt.current) {
+      inStep.current = target.scene === stageAt.current.scene && target.step === stageAt.current.step;
+      setSynced(inStep.current);
+    }
     if (target.scene === current.current.scene && target.step === current.current.step) return;
     animateNext.current = animate;
     current.current = target;
@@ -109,27 +133,43 @@ export function Deck({ scenes, follow, mirror, still = false }: {
     if (command.action === 'next') next();
     else if (command.action === 'previous') previous();
     else if (command.action === 'audience-code') setAudienceCode((value) => !value);
+    else if (command.action === 'talk') onTalk?.(command.talk);
     else {
       const index = scenes.findIndex((s) => s.id === command.scene);
       if (index !== -1) moveTo({ scene: index, step: command.step });
     }
-  }, [scenes, next, previous, moveTo]);
-  const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode }, onCommand, !copy);
+  }, [scenes, next, previous, moveTo, onTalk]);
+  const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode, talk }, onCommand, !copy);
   const { pair } = remote;
+  useEffect(() => {
+    if (live && !copy) pair();
+  }, [live, copy, pair]);
 
-  // An audience member's copy goes where the stage goes. They can still page around by themselves;
-  // the stage's next move brings them back.
+  // An audience member's copy goes where the stage goes, until they go back to look at something.
   useEffect(() => {
     if (!follow) return;
     return listen(follow, 'audience', {
       onPosition: (place) => {
+        if (place.talk !== undefined && place.talk !== talk) {
+          onTalk?.(place.talk);
+          return;
+        }
         const index = scenes.findIndex((s) => s.id === place.scene);
         if (index === -1) return;
+        const reached = clamp(scenes, { scene: index, step: place.step });
+        const was = inStep.current;
+        stageAt.current = reached;
+        if (!covered.current || after(reached, covered.current)) covered.current = reached;
         const { scene: s, step } = current.current;
-        moveTo({ scene: index, step: place.step }, index === s && place.step === step + 1);
+        if (was) moveTo(reached, index === s && reached.step === step + 1);
+        else if (reached.scene === s && reached.step === step) {
+          // The stage has come to where they are: they are following again.
+          inStep.current = true;
+          setSynced(true);
+        }
       },
     });
-  }, [follow, scenes, moveTo]);
+  }, [follow, scenes, moveTo, talk, onTalk]);
 
   // The copy in the notes window is put wherever that window says.
   const mirrorScene = mirror?.scene;
@@ -287,6 +327,11 @@ export function Deck({ scenes, follow, mirror, still = false }: {
         </aside>
       )}
       {audienceCode && remote.follow && <AudienceCode follow={remote.follow} />}
+      {follow !== undefined && !synced && (
+        <button type="button" className="sync-prompt" onClick={() => { if (stageAt.current) moveTo(stageAt.current); }}>
+          Sync with Ben
+        </button>
+      )}
       {blank && <div className="blank" />}
     </>
   );

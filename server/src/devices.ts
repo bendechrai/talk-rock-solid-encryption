@@ -129,6 +129,11 @@ export class Devices {
     return this.mayDemo(this.who(c));
   }
 
+  /** Whether the caller is one of the presenter's own browsers. */
+  owns(c: Context): boolean {
+    return this.isOwner(this.who(c));
+  }
+
   /** Note that the caller has an event stream open, for the presenter's list. Returns the undo. */
   connect(c: Context, role: string): () => void {
     const hashed = this.who(c);

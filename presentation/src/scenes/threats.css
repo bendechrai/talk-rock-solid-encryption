@@ -1,0 +1,25 @@
+/* Scenes that exist for the shorter cut: who Eve is, who gave you that key, and the takeaways. */
+.take-row {
+  position: absolute;
+  left: 80px;
+  right: 80px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+.take-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: var(--cipher);
+  color: var(--ink);
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1;
+}
+.take-row h2 { margin: 0; font-size: 76px; line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; }
+.take-row p { margin: 14px 0 0; font-size: 48px; line-height: 1.2; color: var(--muted); }
+.take-row p b { color: var(--text); font-weight: 700; }

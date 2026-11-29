@@ -122,3 +122,39 @@ test('remote: rejects malformed positions and commands', async () => {
   assert.equal(await post(`/api/remote/${TOKEN}/position`, 'nonsense'), 400);
   stage.close();
 });
+
+test('remote: the talk\'s own address follows the presenter\'s stage, and no other', async () => {
+  const app = createApp(new Database());
+  const json = (body: unknown, cookie?: string) => ({
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify(body),
+  });
+  const live = async () => ((await (await app.request('/api/remote/live')).json()) as { follow: string | null }).follow;
+
+  // The first browser to open the stage is the presenter's.
+  const registered = await app.request('/api/device', json({ kind: 'stage' }));
+  const cookie = (registered.headers.get('set-cookie') ?? '').split(';')[0];
+  assert.ok(cookie.startsWith('talk_device='));
+
+  // A stranger's stage, even one showing its own code, is never what the address leads to.
+  const stranger = new AbortController();
+  await app.request(`/api/remote/${'z'.repeat(22)}/events?role=stage`, { signal: stranger.signal });
+  await app.request(`/api/remote/${'z'.repeat(22)}/position`, json({ scene: 'e2e', step: 0, audienceCode: true }));
+  assert.equal(await live(), null);
+
+  const stage = new AbortController();
+  await app.request(`/api/remote/${TOKEN}/events?role=stage`, { signal: stage.signal, headers: { cookie } });
+  await app.request(`/api/remote/${TOKEN}/position`, json({ scene: 'e2e', step: 0, talk: '45' }));
+  const follow = await live();
+  assert.ok(follow && follow !== TOKEN, 'the address gives the token that only listens');
+
+  // The notes window can change the length of the talk; anything else is refused.
+  const talk = await app.request(`/api/remote/${TOKEN}/command`, json({ action: 'talk', talk: '60' }));
+  assert.equal(talk.status, 200);
+  const bad = await app.request(`/api/remote/${TOKEN}/command`, json({ action: 'talk', talk: 'sixty minutes!' }));
+  assert.equal(bad.status, 400);
+
+  stranger.abort();
+  stage.abort();
+});

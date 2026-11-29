@@ -242,3 +242,27 @@ Entries are in talk order. Timestamps are from the Melbourne recording.
 - **Summary.** There was no summary slide; one was built from the closing words. "Super
   encrypted" became "end-to-end", and "implementation challenges" is spelled out as "key
   rotation, many devices, scale".
+
+## Scenes added since Melbourne
+
+Both cuts of the talk now run in a different order from Melbourne (see the README), so the
+entries above are in Melbourne order, not click order. Three scenes are not in the Melbourne
+talk, so there is no narration to check them against.
+What they claim, and what they simplify:
+
+- **Who is Eve?** Four places an attacker can stand: reads the database, calls the API, watches
+  the traffic, takes a device. It leaves out a fifth that the next new scene depends on: an
+  attacker who controls the server itself. Worth saying aloud when you reach "who gave you that
+  key".
+- **Who gave you that key?** The demo app fetches public keys from the server and trusts them,
+  so a server that substitutes its own key can read and re-seal every message. That is accurate
+  for the demo app and for any design without key verification. The slide shows Eve reading one
+  message; in practice Eve would have to swap keys in both directions and stay in the path, or
+  the swap is noticed when a real key turns up. "Sign the keys" is shorthand: a signature only
+  helps if the verifying key is itself trusted, which is why safety numbers exist.
+- **Three things to take away.** libsodium, libsignal and MLS are named as what to use.
+  MLS (RFC 9420) is a protocol with several implementations, not one library.
+
+In the 45-minute cut the symmetric-encryption scene follows Demo 3 directly. Its byte comparison (RSA-4096, 512
+bytes, against AES-GCM, 30 bytes) is shown without the PGP block that explains the RSA figure
+in the full talk; if asked, 512 bytes is one RSA-4096 block.

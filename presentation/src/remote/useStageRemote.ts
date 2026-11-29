@@ -80,7 +80,7 @@ export function useStageRemote(position: RemotePosition, onCommand: (command: Re
 
   useEffect(() => {
     if (token && connected.current) sendPosition(token, latest.current.position);
-  }, [token, position.scene, position.step, position.audienceCode]);
+  }, [token, position.scene, position.step, position.audienceCode, position.talk]);
 
   const renew = useCallback(() => {
     const next = newToken();

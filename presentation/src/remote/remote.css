@@ -98,6 +98,16 @@
   font-size: 16px;
   cursor: pointer;
 }
+.remote-tools label { display: flex; align-items: center; gap: 8px; }
+.remote-tools select {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
 .remote-tools button.on { border-color: var(--cipher); color: var(--cipher); }
 .remote-tools button:disabled { opacity: 0.35; }
 .remote-pairing {
@@ -131,7 +141,9 @@
   background: rgba(5, 8, 15, 0.96);
 }
 .audience-code .pairing-code { width: 62vmin; }
-.audience-code-text { max-width: 60vmin; }
+.audience-code-text { max-width: 68vmin; }
+.audience-code-text .audience-code-typed { margin-top: 4vmin; color: var(--text); }
+.audience-code-typed b { display: block; margin-top: 0.6vmin; font-family: var(--mono); font-size: 3.9vmin; font-weight: 700; color: var(--cipher); overflow-wrap: anywhere; }
 .audience-code-text h2 { margin: 0 0 2vmin; font-size: 9vmin; line-height: 1.05; letter-spacing: -0.02em; }
 .audience-code-text p { margin: 0; font-size: 4.6vmin; line-height: 1.25; color: var(--muted); }
 .audience-code-text .audience-code-warning { margin-top: 3vmin; font-size: 2.4vmin; color: #ffb627; }

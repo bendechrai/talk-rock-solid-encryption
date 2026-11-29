@@ -39,8 +39,14 @@ async function openDeck(options = {}) {
   page.on('console', (message) => {
     if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
   });
+  // TALK=60 audits the full talk; without it, the cut the stage opens with.
+  const query = new URLSearchParams();
   const key = stageKey();
-  await page.goto(key ? `${BASE}/?stage-key=${encodeURIComponent(key)}` : BASE);
+  if (key) query.set('stage-key', key);
+  // Keep this stage to itself: without it, people at the talk's address would follow the audit.
+  query.set('solo', '1');
+  if (process.env.TALK) query.set('talk', process.env.TALK);
+  await page.goto(query.size ? `${BASE}/?${query}` : BASE);
   await page.waitForFunction(() => Array.isArray(window.__deck));
   const scenes = await page.evaluate(() => window.__deck);
   return { browser, page, scenes, problems };

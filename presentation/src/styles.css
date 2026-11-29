@@ -119,6 +119,24 @@ body {
 
 .blank { position: fixed; inset: 0; background: #000; z-index: 20; }
 
+/* For someone following who has gone back over a slide: the way to catch up. Quiet until wanted. */
+.sync-prompt {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 25;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.sync-prompt:hover, .sync-prompt:focus-visible { opacity: 1; border-color: var(--cipher); }
+
 @media (prefers-reduced-motion: reduce) {
   .flow, .scene { animation: none; }
 }

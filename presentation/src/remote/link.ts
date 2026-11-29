@@ -10,6 +10,8 @@ export interface RemotePosition {
   step: number;
   /** True while the stage is showing the room the code for following along. */
   audienceCode?: boolean;
+  /** Which cut of the talk the stage is giving, so the notes and followers show the same one. */
+  talk?: string;
 }
 
 export type RemoteCommand =
@@ -17,7 +19,9 @@ export type RemoteCommand =
   | { action: 'previous' }
   | { action: 'goto'; scene: string; step: number }
   /** Show or hide the code the audience scans to follow along. */
-  | { action: 'audience-code' };
+  | { action: 'audience-code' }
+  /** Give a different cut of the talk. */
+  | { action: 'talk'; talk: string };
 
 export interface Presence {
   stages: number;
@@ -54,6 +58,23 @@ export function followUrl(follow: string): string {
 
 export function followFromUrl(): string | null {
   return new URLSearchParams(window.location.search).get(FOLLOW);
+}
+
+/** The address to type in place of scanning: the talk's own, with nothing after it. */
+export function typedAddress(): string {
+  return `${window.location.host}${window.location.pathname.replace(/\/$/, '')}`;
+}
+
+/** The follow token of the talk the presenter has invited the room to follow, if there is one. */
+export async function liveFollow(): Promise<string | null> {
+  try {
+    const response = await fetch('/api/remote/live');
+    if (!response.ok) return null;
+    const { follow } = (await response.json()) as { follow?: unknown };
+    return typeof follow === 'string' ? follow : null;
+  } catch {
+    return null;
+  }
 }
 
 /** True when this page was opened by an address no other device can use. */

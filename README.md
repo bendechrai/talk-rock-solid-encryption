@@ -155,10 +155,18 @@ large QR code. Whoever scans it gets the talk on their own screen, moving in ste
 stage. The code goes away at your next click, so the natural place for it is the title slide
 while people settle, or the last slide.
 
+Under the code is the talk's own address to type, for anyone on a laptop or without a camera.
+Anyone who opens that address while your stage is open is taken to follow it, whether or not
+you have shown the code. With no stage open, the address gives a visitor their own copy of the
+slides.
+
+Someone following can go back over anything you have covered, but not ahead of it. Going back
+stops them following, and a "Sync with Ben" button appears in the corner of their screen to
+catch up; they also rejoin by themselves if they page forward to where you are.
+
 This code is safe to show. It holds a second token, worked out from the pairing token by a
 one-way hash, that can only listen: it cannot move the slides, and the pairing token cannot be
-worked back from it. People following can page around by themselves; your next click brings
-them back. They see a "Live demo" placeholder in place of each demo, because every copy of a
+worked back from it. They see a "Live demo" placeholder in place of each demo, because every copy of a
 demo talks to the same server and would write into the chat on stage. The notes window shows
 how many people are following.
 
@@ -240,7 +248,28 @@ one click's worth of change:
 
 ## The talk
 
-65 scenes, 226 clicks. Each file in `presentation/src/scenes/` is one part of the talk:
+There are two cuts, both listed in `presentation/src/scenes/index.tsx`:
+
+| Cut | Size | For |
+| --- | --- | --- |
+| 45 (the default) | 41 scenes, 138 clicks | A 45-minute slot: 40 minutes of talk, 5 of questions |
+| 60 | 63 scenes, 226 clicks | An hour: 54 minutes of talk, 6 of questions |
+
+Choose one with "Talk length" in the notes window, or by opening the stage as `/?talk=60`. The
+stage tells the notes window and anyone following which cut it is giving. Switch before you
+start: a slide that is not in the other cut sends the stage back to the title. To change which
+cut opens by default, change `DEFAULT_TALK`.
+
+A cut is a list of which scenes to show and in what order, with notes reworded where the order
+changes what is being said. No scene is edited or removed to make one. Both cuts differ from
+the order at NDC Melbourne in the same ways: the attacker is named at the start, the concepts
+come before each demo, and Diffie-Hellman comes straight after Demo 3, which already uses it.
+The 45-minute cut also leaves out multiple devices, device linking, re-encrypting history, the
+key-by-key ephemeral diagrams and most of scalability. The comments in the list carry the time
+each section should start. Five Melbourne scenes are in neither cut and are kept in the files
+(`multi-third`, `multi-title`, `scale-title`, `scale-symmetric-title`, `meta-summary`).
+
+Each file in `presentation/src/scenes/` is one part of the talk:
 
 | File | Scenes | Covers |
 | --- | --- | --- |
@@ -252,6 +281,7 @@ one click's worth of change:
 | `devices.tsx` | `dev-*` | One user with several devices, and linking a new device |
 | `scaling.tsx` | `scale-*` | How copies multiply, symmetric encryption, Diffie-Hellman |
 | `metadata.tsx` | `meta-*` | What metadata gives away, ways to hide it, summary |
+| `threats.tsx` | `threat-eve`, `trust-keys`, `take-away` | Not in the Melbourne talk: who Eve is, who gave you that key, three takeaways |
 
 Every step carries a presenter note (shown in the notes window) with the narration it serves, taken from the
 Melbourne recording (`docs/transcript-ndc-melbourne-2025.md`). Where that narration was
@@ -295,7 +325,8 @@ npm run typecheck
 Four audits drive a real browser against the running talk, however it was started. They run on
 the host and need Node.js and Playwright:
 `npm install && npm install --no-save playwright && npx playwright install chromium`. Set
-`PRESENTATION_URL` if the talk is not on http://localhost:5173.
+`PRESENTATION_URL` if the talk is not on http://localhost:5173. They audit the cut the stage
+opens with; set `TALK=60` to audit the full talk.
 
 Flag any text too small to read from the back of a room, at every step of every scene:
 

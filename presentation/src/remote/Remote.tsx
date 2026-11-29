@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Deck } from '../engine/Deck.tsx';
-import type { Scene } from '../engine/types.ts';
 import { listen, onlyLocal, sendCommand, type Presence, type RemotePosition } from './link.ts';
 import { QrCode } from './QrCode.tsx';
+import { DEFAULT_TALK, isTalk, talks } from '../scenes/index.tsx';
 import { withoutDemos } from '../scenes/watchDemo.tsx';
 import { useDevice } from './device.ts';
 import { Devices } from './Devices.tsx';
@@ -75,8 +75,11 @@ function useTimer(): { elapsed: number | null; start: () => void; reset: () => v
 }
 
 /** The presenter's phone, or a notes window on the presenting computer: the note for what is on stage, what comes next, a timer, and two big buttons. */
-export function Remote({ scenes, token }: { scenes: Scene[]; token: string }) {
+export function Remote({ token }: { token: string }) {
   const [position, setPosition] = useState<RemotePosition | null>(null);
+  // The stage says which cut of the talk it is giving; the notes and the next slide follow it.
+  const talk = isTalk(position?.talk) ? position.talk : DEFAULT_TALK;
+  const scenes = talks[talk];
   const [presence, setPresence] = useState<Presence>({ stages: 0, remotes: 0, audience: 0 });
   const [connected, setConnected] = useState(false);
   const [pairing, setPairing] = useState(false);
@@ -185,7 +188,7 @@ export function Remote({ scenes, token }: { scenes: Scene[]; token: string }) {
   const isDemo = scene?.id.startsWith('demo-') ?? false;
   const done = scene ? (clicks.before[index] + step + 1) / clicks.total : 0;
 
-  const status = !connected ? 'Connecting' : !live ? 'Waiting for the stage' : 'Connected';
+  const status = !connected ? 'Connecting' : !live ? 'Waiting for the stage' : `Connected: ${talk}-minute talk`;
 
   return (
     <main className={maximised ? 'remote maximised' : 'remote'}>
@@ -209,6 +212,12 @@ export function Remote({ scenes, token }: { scenes: Scene[]; token: string }) {
         >
           {position?.audienceCode ? 'Hide audience code' : 'Show audience code'}
         </button>
+        <label>
+          Talk length
+          <select value={talk} disabled={!live} onChange={(event) => sendCommand(token, { action: 'talk', talk: event.target.value })}>
+            {Object.keys(talks).map((name) => <option key={name} value={name}>{name} minutes</option>)}
+          </select>
+        </label>
         {presence.audience > 0 && <span>{presence.audience} following</span>}
       </div>
 
