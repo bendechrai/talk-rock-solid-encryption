@@ -65,6 +65,27 @@ Everyone with the address shares one database and can send messages, change chat
 press Reset. That is fine for letting people play with the demos, and a reason to keep the
 tunnel closed while presenting.
 
+### Hosting it for a talk
+
+The talk runs on Railway at https://encrypted.talks.ben.sc, as the project
+`talk-rock-solid-encryption` with one service, `web`, built from this Dockerfile.
+
+```bash
+railway up --service web
+```
+
+It is deployed by that command only, never by a push, so the server cannot restart under a
+talk. Three things about the service matter:
+
+- One instance. Who is connected and where the stage is live in the server's memory, so a
+  second copy would have half the room.
+- A volume at `/data`, holding the demo database and the record of which browser is the
+  presenter's. `RAILWAY_RUN_UID=0` is set because Railway mounts volumes as root.
+- `PORT=5173`, which the domain points at.
+
+A new address means a new first visit: the first browser to open the stage there becomes the
+presenter's, so open it yourself before sharing the address.
+
 ### Without Docker
 
 You need Node.js 22 or newer.
