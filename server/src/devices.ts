@@ -81,6 +81,10 @@ function describe(userAgent: string): string {
  * minutes of it going up (a screenshot service, a link preview, a scanner), and must not become
  * the presenter by getting there first.
  */
+/** How many wrong keys are heard out, in how long, before the rest are turned away. */
+const WRONG_ALLOWED = 5;
+const WRONG_WINDOW_MS = 60_000;
+
 const AUTOMATED = /headless|bot\b|crawl|spider|preview|lighthouse|puppeteer|playwright|phantom|prerender|screenshot|monitor/i;
 
 export class Devices {
@@ -88,10 +92,28 @@ export class Devices {
   /** Devices met since this process started, by the hash of their id. */
   private readonly seen = new Map<string, Seen>();
 
-  /** Pass no path for a record that lives only in memory (used by tests). */
-  constructor(private readonly path?: string) {
+  /** Wrong keys offered lately, as the times they arrived. */
+  private wrong: number[] = [];
+
+  /**
+   * Pass no path for a record that lives only in memory (used by tests). With a `presenterKey`
+   * (TALK_STAGE_KEY, for a copy on a public address) nobody becomes the presenter by arriving
+   * first: only by giving that key, and the demos are locked from the start.
+   */
+  constructor(private readonly path?: string, private readonly presenterKey?: string) {
     this.saved = this.load();
     this.persist();
+  }
+
+  private get keyed(): boolean {
+    return this.presenterKey !== undefined && this.presenterKey !== '';
+  }
+
+  /** Whether `offered` is the stage key. Compared by hash, so its length gives nothing away. */
+  private accepts(offered: unknown): boolean {
+    if (typeof offered !== 'string' || offered === '') return false;
+    const digest = (value: string) => createHash('sha256').update(value).digest();
+    return timingSafeEqual(digest(offered), digest(this.keyed ? (this.presenterKey as string) : this.saved.key));
   }
 
   private load(): Saved {
@@ -135,7 +157,7 @@ export class Devices {
   }
 
   private mayDemo(hashed: string | null): boolean {
-    if (this.saved.owners.length === 0 || this.saved.open) return true;
+    if ((this.saved.owners.length === 0 && !this.keyed) || this.saved.open) return true;
     return hashed !== null && (this.saved.owners.includes(hashed) || this.saved.allowed.includes(hashed));
   }
 
@@ -191,7 +213,7 @@ export class Devices {
       }
       this.meet(c, hashed, kind);
       // The first browser to open the stage is the presenter's.
-      if (kind === 'stage' && !this.saved.claimed && !AUTOMATED.test(c.req.header('user-agent') ?? '')) {
+      if (kind === 'stage' && !this.keyed && !this.saved.claimed && !AUTOMATED.test(c.req.header('user-agent') ?? '')) {
         this.saved.claimed = true;
         if (!this.saved.owners.includes(hashed)) this.saved.owners.push(hashed);
         this.persist();
@@ -205,17 +227,23 @@ export class Devices {
     });
 
     // Whoever holds the stage key makes this browser a presenter's device too.
+    // Whoever gives the stage key makes this browser a presenter's device. With `takeover` it
+    // becomes the only one: that is how the presenter takes the talk back from whatever else has it.
     routes.post('/claim', async (c) => {
       const hashed = this.who(c);
       const body: unknown = await c.req.json().catch(() => null);
-      const key = (body as { key?: unknown } | null)?.key;
-      const given = Buffer.from(typeof key === 'string' ? key : '');
-      const wanted = Buffer.from(this.saved.key);
-      if (!hashed || given.length !== wanted.length || !timingSafeEqual(given, wanted)) return c.json({ error: 'Not accepted' }, 403);
-      if (!this.saved.owners.includes(hashed)) {
-        this.saved.owners.push(hashed);
-        this.persist();
+      const { key, takeover } = (body ?? {}) as { key?: unknown; takeover?: unknown };
+      // A key someone can type is short enough to guess at, so guesses are few.
+      const now = Date.now();
+      this.wrong = this.wrong.filter((at) => now - at < WRONG_WINDOW_MS);
+      if (this.wrong.length >= WRONG_ALLOWED) return c.json({ error: 'Too many tries. Wait a minute.' }, 429);
+      if (!hashed || !this.accepts(key)) {
+        this.wrong.push(now);
+        return c.json({ error: 'Not accepted' }, 403);
       }
+      if (takeover === true) this.saved.owners = [hashed];
+      else if (!this.saved.owners.includes(hashed)) this.saved.owners.push(hashed);
+      this.persist();
       return c.json(this.status(hashed));
     });
 

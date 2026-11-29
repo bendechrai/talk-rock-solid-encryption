@@ -83,8 +83,9 @@ talk. Three things about the service matter:
   presenter's. `RAILWAY_RUN_UID=0` is set because Railway mounts volumes as root.
 - `PORT=5173`, which the domain points at.
 
-A new address means a new first visit: the first browser to open the stage there becomes the
-presenter's, so open it yourself before sharing the address.
+Set `TALK_STAGE_KEY` on the service, to a phrase you can type. With it set, nobody becomes the
+presenter by opening the stage first, which matters on a public address: something automated
+loads a new site within minutes. To present, open the talk, press K and give the key.
 
 ### Without Docker
 
@@ -121,6 +122,7 @@ The diagram scenes work without the backend; the demos need it.
 | F | Full screen |
 | S | Open the presenter's notes window |
 | A | Show the room the code for following along on their own screens |
+| K | Give the stage key, to present from this browser |
 
 A clicker sends Page Down and Page Up, which always work. While you are typing in a demo phone,
 Space, Enter and the arrow keys belong to the text field and do not move the talk.
@@ -213,7 +215,13 @@ demos. "Everyone" at the top opens the demos to all of them at once, which suits
 talk. A paired phone that is switched on gets its own copy of a demo; only a notes window on the
 presenting computer is mirrored to the stage.
 
-Until a stage has been opened nothing is locked, so a fresh checkout works as before. The
+Press K on any copy of the talk to be asked for the stage key. Giving it makes that browser
+yours and the only one, which is how to take the talk back if something else opened the stage
+first. The key is `TALK_STAGE_KEY` if the server was started with one; then opening the stage
+first counts for nothing, the demos are locked from the start, and K is the only way in. Five
+wrong keys in a minute and the rest are turned away.
+
+Without `TALK_STAGE_KEY`, until a stage has been opened nothing is locked, so a fresh checkout works as before. The
 record of which browser is yours is kept beside the database (`stage.json` in the data volume)
 and survives a restart; `docker compose down -v` forgets it along with the demo data. The same
 file holds a stage key. (The easier way to add a second laptop is "Make presenter" beside it in

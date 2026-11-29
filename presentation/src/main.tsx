@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Deck } from './engine/Deck.tsx';
+import { Claim } from './remote/Claim.tsx';
 import { registerDevice, useDevice } from './remote/device.ts';
 import { followFromUrl, liveFollow, tokenFromUrl } from './remote/link.ts';
 import { Remote } from './remote/Remote.tsx';
@@ -86,7 +87,7 @@ function Talk() {
 void registerDevice(remote || solo ? 'presenter' : follow ? 'audience' : 'stage').then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      {remote ? <Remote token={remote} /> : <Talk />}
+      {remote ? <Remote token={remote} /> : <><Talk /><Claim /></>}
     </StrictMode>,
   );
 });

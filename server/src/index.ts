@@ -15,7 +15,7 @@ const staticDir = process.env.WHISPER_STATIC ?? fileURLToPath(new URL('../../pre
 /** Who the presenter is, and the stage key, kept beside the database. */
 const devicesFile = join(dirname(dataFile), 'stage.json');
 
-const app = createApp(new Database(dataFile), new Devices(devicesFile));
+const app = createApp(new Database(dataFile), new Devices(devicesFile, process.env.TALK_STAGE_KEY));
 
 const servesTalk = existsSync(join(staticDir, 'index.html'));
 if (servesTalk) app.use('*', serveStatic({ root: staticDir }));

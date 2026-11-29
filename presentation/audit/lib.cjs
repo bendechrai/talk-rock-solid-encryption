@@ -18,6 +18,13 @@ const TEXTURE_MIN = 28; // `type.texture`
  */
 function stageKey() {
   if (process.env.TALK_STAGE_KEY) return process.env.TALK_STAGE_KEY;
+  // A copy given its key in the environment uses that one, and ignores the one in the file.
+  try {
+    const set = execFileSync('docker', ['compose', 'exec', '-T', 'web', 'printenv', 'TALK_STAGE_KEY'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (set) return set;
+  } catch {
+    // Not set, or no container: fall through to the file.
+  }
   try {
     const saved = execFileSync('docker', ['compose', 'exec', '-T', 'web', 'cat', '/data/stage.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return JSON.parse(saved).key ?? '';

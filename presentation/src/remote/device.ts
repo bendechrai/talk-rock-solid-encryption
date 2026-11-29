@@ -72,6 +72,21 @@ export function useDevice(): Device {
   return device;
 }
 
+/** Give the stage key, to make this browser the presenter's and the only one. Returns what went wrong, if anything. */
+export async function takeOver(key: string): Promise<string | null> {
+  try {
+    const response = await fetch('/api/device/claim', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ key, takeover: true }),
+    });
+    if (response.ok) return null;
+    return response.status === 429 ? 'Too many tries. Wait a minute.' : 'That is not the key.';
+  } catch {
+    return 'Could not reach the server.';
+  }
+}
+
 export const devices = {
   list: () => send<{ open: boolean; browse: boolean; devices: ListedDevice[] }>('/all'),
   browse: (browse: boolean) => send('/all/browse', { browse }),

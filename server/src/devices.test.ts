@@ -166,3 +166,37 @@ test('devices: an automated browser that loads the stage first does not become t
   assert.equal((await load('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).owner, false);
   assert.equal((await load('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15')).owner, true);
 });
+
+test('devices: with a stage key set, only the key makes a presenter, and it takes the talk back', async () => {
+  const app = createApp(new Database(), new Devices(undefined, 'correct horse battery'));
+  const claim = (who: ReturnType<typeof browser>, key: string, takeover = true) => who.call('POST', '/api/device/claim', { key, takeover });
+
+  // Arriving first gets nothing, and the demos are locked before anyone presents.
+  const first = browser(app);
+  assert.equal((await first.load('stage')).body?.owner, false);
+  assert.equal((await first.call('GET', '/api/users')).status, 403);
+
+  const me = browser(app);
+  await me.load('stage');
+  assert.equal((await claim(me, 'wrong')).status, 403);
+  assert.equal((await claim(me, 'correct horse battery')).body?.owner, true);
+  assert.equal((await me.call('GET', '/api/users')).status, 200);
+
+  // A second laptop takes over with the key, and the first is a visitor again.
+  const laptop = browser(app);
+  await laptop.load('stage');
+  assert.equal((await claim(laptop, 'correct horse battery')).body?.owner, true);
+  assert.equal((await me.call('GET', '/api/device')).body?.owner, false);
+  // Without `takeover` (the audits) nobody is pushed out.
+  assert.equal((await claim(me, 'correct horse battery', false)).body?.owner, true);
+  assert.equal((await laptop.call('GET', '/api/device')).body?.owner, true);
+});
+
+test('devices: guesses at the stage key are cut off', async () => {
+  const app = createApp(new Database(), new Devices(undefined, 'correct horse battery'));
+  const guesser = browser(app);
+  await guesser.load('stage');
+  for (let i = 0; i < 5; i++) assert.equal((await guesser.call('POST', '/api/device/claim', { key: `guess ${i}` })).status, 403);
+  // After that even the right key is turned away until the minute is up.
+  assert.equal((await guesser.call('POST', '/api/device/claim', { key: 'correct horse battery' })).status, 429);
+});

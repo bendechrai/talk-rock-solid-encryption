@@ -17,6 +17,9 @@ services:
     image: rock-solid-encryption:talk
     ports:
       - "${TALK_BIND:-127.0.0.1}:${TALK_PORT:-5173}:5173"
+    environment:
+      # Set this on a copy with a public address: then only someone who gives it can present.
+      TALK_STAGE_KEY: "${TALK_STAGE_KEY:-}"
     volumes:
       - whisper-data:/data
     init: true
