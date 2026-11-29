@@ -67,7 +67,7 @@ tunnel closed while presenting.
 
 ### Hosting it for a talk
 
-The talk runs on Railway at https://encrypted.talks.ben.sc, as the project
+The talk runs on Railway at https://encryption.talks.ben.sc, as the project
 `talk-rock-solid-encryption` with one service, `web`, built from this Dockerfile.
 
 ```bash
