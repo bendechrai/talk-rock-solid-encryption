@@ -38,7 +38,7 @@ function TitleView() {
       </Svg>
       <div className="opening-title">
         <h1>Building<br />Rock-Solid<br /><em>Encrypted</em><br />Applications</h1>
-        <p>Ben Dechrai<span>@bendechr.ai</span></p>
+        <p>Ben Dechrai<span>@bendechrai</span></p>
       </div>
     </>
   );
@@ -83,7 +83,7 @@ function BioView() {
         <img src={`${import.meta.env.BASE_URL}images/speaker.jpg`} alt="Ben Dechrai" />
         <figcaption>
           <strong>Ben Dechrai</strong>
-          <span id="bio-handle">@bendechr.ai</span>
+          <span id="bio-handle">@bendechrai</span>
         </figcaption>
       </figure>
     </>
@@ -111,7 +111,7 @@ const bio: Scene = {
       build: (tl) => { show(tl, '#bio-4'); },
     },
     {
-      notes: 'To contact me, I am on Bluesky: bendechr.ai.',
+      notes: 'To contact me, I am on LinkedIn or Twitter: bendechrai.',
       build: (tl) => { pulse(tl, '#bio-handle'); },
     },
   ],

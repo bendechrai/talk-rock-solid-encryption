@@ -1019,7 +1019,7 @@ function ThanksView() {
         <Character who="eve" x={1280} y={640} scale={1.3} />
       </Svg>
       <p className="meta-thanks meta-thanks-big">Thank you!</p>
-      <p className="meta-thanks meta-thanks-handle">@bendechr.ai</p>
+      <p className="meta-thanks meta-thanks-handle">@bendechrai</p>
       <p className="meta-thanks meta-thanks-talk">Building Rock-Solid Encrypted Applications</p>
     </>
   );
