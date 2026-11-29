@@ -3,7 +3,7 @@
  * which keys each device holds. This is how the audience sees what someone with access to the
  * server would see.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   decryptSymmetric, isSymmetricBox, openEnvelope, parseEnvelope,
   type Conversation, type DatabaseSnapshot, type EphemeralKeyEntry, type StoredMessage,
@@ -12,13 +12,12 @@ import { cast, castById, type Who } from '../theme.ts';
 import { api } from './api.ts';
 import { keystore, useEphemeral, useIdentity } from './keystore.ts';
 import { Badge, KeyGlyph, LockGlyph } from './Phone.tsx';
-import type { Protocol } from './protocols.ts';
+import { inScope, people, type Protocol } from './protocols.ts';
 import { useShared, useSharedScroll } from './shared.ts';
 import { usePolling } from './usePolling.ts';
 
 type Tab = 'messages' | 'chats' | 'keys' | 'api' | 'devices' | 'decrypt';
 
-const WHO = Object.keys(cast) as Who[];
 
 function pretty(content: string): string {
   try {
@@ -132,7 +131,7 @@ function MessagesTab({ data }: { data: DatabaseSnapshot }) {
 
 // ---- Chats and users ----------------------------------------------------------------------
 
-function ChatsTab({ data, refresh }: { data: DatabaseSnapshot; refresh: () => void }) {
+function ChatsTab({ data, who, refresh }: { data: DatabaseSnapshot; who: Who[]; refresh: () => void }) {
   const toggle = async (conversation: Conversation, userId: string) => {
     const members = conversation.memberUserIds;
     const next = members.includes(userId) ? members.filter((m) => m !== userId) : [...members, userId].sort();
@@ -149,12 +148,12 @@ function ChatsTab({ data, refresh }: { data: DatabaseSnapshot; refresh: () => vo
               <strong className="grow">{conversation.name}</strong>
             </div>
             <div className="members">
-              {WHO.map((who) => {
-                const member = cast[who];
+              {who.map((name) => {
+                const member = cast[name];
                 const isMember = conversation.memberUserIds.includes(member.id);
                 return (
                   <button
-                    key={who}
+                    key={name}
                     type="button"
                     className={isMember ? 'member in' : 'member'}
                     aria-pressed={isMember}
@@ -346,7 +345,10 @@ function DecryptTab({ protocol }: { protocol: Protocol }) {
 export function Inspector({ protocol }: { protocol: Protocol }) {
   const [tab, setTab] = useShared<Tab>('tab', 'messages');
   const body = useSharedScroll<HTMLDivElement>(`scroll:${tab}`);
-  const { data, refresh } = usePolling(api.database, 1000);
+  const { data: everything, refresh } = usePolling(api.database, 1000);
+  // The first two demos show one chat between two people, here as on the phones.
+  const data = useMemo(() => everything && inScope(protocol, everything), [everything, protocol]);
+  const who = people(protocol);
 
   const tabs: [Tab, string][] = [
     ['messages', 'Messages'],
@@ -370,12 +372,12 @@ export function Inspector({ protocol }: { protocol: Protocol }) {
         {!data ? <p className="muted">Waiting for the server…</p> : (
           <>
             {tab === 'messages' && <MessagesTab data={data} />}
-            {tab === 'chats' && <ChatsTab data={data} refresh={refresh} />}
+            {tab === 'chats' && <ChatsTab data={data} who={who} refresh={refresh} />}
             {tab === 'keys' && <KeysTab data={data} protocol={protocol} />}
             {tab === 'api' && <ApiTab protocol={protocol} />}
             {tab === 'devices' && (
               <ul className="cards">
-                {WHO.map((who) => <DeviceCard key={who} who={who} protocol={protocol} conversations={data.conversations} />)}
+                {who.map((name) => <DeviceCard key={name} who={name} protocol={protocol} conversations={data.conversations} />)}
               </ul>
             )}
             {tab === 'decrypt' && <DecryptTab protocol={protocol} />}

@@ -71,7 +71,9 @@ function check(what, ok, detail = '') {
   check('two phones, starting as Alice and Bob', (await phone(0).locator('.phone-name').innerText()) === 'Alice' && (await phone(1).locator('.phone-name').innerText()) === 'Bob');
   await phone(0).locator('.switcher-button').click();
   const people = await phone(0).getByRole('menuitem').allInnerTexts();
-  check('any phone can switch between Alice, Bob, Charlie and Eve', people.join(',') === 'Alice,Bob,Charlie,Eve', people.join(','));
+  check('a phone can be Alice, Bob or Eve; Charlie has not been introduced yet', people.join(',') === 'Alice,Bob,Eve', people.join(','));
+  const listed = await phone(0).locator('.conversation-name').allInnerTexts();
+  check('Alice\'s phone lists only the chat with Bob', listed.join(',') === 'Alice & Bob', listed.join(','));
   await phone(0).locator('.switcher-button').click();
   await legible('Demo 1, conversation lists');
 
@@ -92,8 +94,8 @@ function check(what, ok, detail = '') {
   await snap('demo1-messages');
   await tab('Chats');
   text = await inspectorText();
-  check('conversations table lists the four chats', ['Alice & Bob', 'Alice & Charlie', 'Bob & Charlie', 'Group Chat'].every((n) => text.includes(n)));
-  check('users table lists Alice, Bob, Charlie and Eve', (await page.locator('.users .user').count()) === 4);
+  check('conversations table shows the one chat, and nothing of Charlie or the group', text.includes('Alice & Bob') && !text.includes('Charlie') && !text.includes('Group Chat'));
+  check('users table lists Alice, Bob and Eve', (await page.locator('.users .user').count()) === 3);
   const eveIn = await page.locator('.member.in', { hasText: 'Eve' }).count();
   check('Eve is not a member of any chat', eveIn === 0);
   await legible('Demo 1, chats table');
@@ -191,6 +193,9 @@ function check(what, ok, detail = '') {
 
   await behindTheScenes(1);
   await tab('Chats');
+  text = await inspectorText();
+  check('from Demo 3 the conversations table lists all four chats', ['Alice & Bob', 'Alice & Charlie', 'Bob & Charlie', 'Group Chat'].every((n) => text.includes(n)));
+  check('and the users table lists Alice, Bob, Charlie and Eve', (await page.locator('.users .user').count()) === 4);
   await page.locator('.card', { hasText: 'Alice & Bob' }).getByRole('button', { name: 'Charlie' }).click();
   await settle();
   await backToPhones();

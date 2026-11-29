@@ -3,9 +3,9 @@
  * per stage of the talk; everything else about the phone stays the same.
  */
 import {
-  isSymmetricBox, openWithPrivateKey, parseEnvelope, sealEnvelope, type RecipientKey, type StoredMessage,
+  isSymmetricBox, openWithPrivateKey, parseEnvelope, sealEnvelope, type DatabaseSnapshot, type RecipientKey, type StoredMessage,
 } from '@whisper/shared';
-import { castById } from '../theme.ts';
+import { cast, castById, type Who } from '../theme.ts';
 import { api, type ApiVersion } from './api.ts';
 import { keystore } from './keystore.ts';
 
@@ -36,6 +36,13 @@ export interface Protocol {
   needsIdentity: boolean;
   /** Does the phone need a key for each conversation as well? */
   needsConversationKey: boolean;
+  /**
+   * The part of the app this demo shows. The first two demos are about one chat between two
+   * people, so that is all they show: Charlie and the group chats arrive in Demo 3, when the talk
+   * has got to them. Without it, everything. The server's own answers are never narrowed: ask the
+   * API for another conversation and it is there.
+   */
+  scope?: { conversations: string[]; people: Who[] };
   /** Turn what the user typed into what gets sent to the server. */
   outgoing(text: string, sender: string, conversationId: string): Promise<Outgoing>;
   /** Turn what the server returned into what the phone shows. */
@@ -82,10 +89,32 @@ async function openMine(message: StoredMessage, reader: string): Promise<Display
 }
 
 /** Stage 1: nothing is encrypted anywhere. */
+/** Alice and Bob's chat, with Eve looking on. */
+const TWO_PEOPLE: Protocol['scope'] = { conversations: ['1'], people: ['alice', 'bob', 'eve'] };
+
+/** The people a demo shows, in cast order. */
+export function people(protocol: Protocol): Who[] {
+  return protocol.scope?.people ?? (Object.keys(cast) as Who[]);
+}
+
+/** The database as a demo shows it: only the chats and people in its scope. */
+export function inScope(protocol: Protocol, data: DatabaseSnapshot): DatabaseSnapshot {
+  const { scope } = protocol;
+  if (!scope) return data;
+  const ids = scope.people.map((who) => cast[who].id);
+  return {
+    ...data,
+    users: data.users.filter((user) => ids.includes(user.id)),
+    conversations: data.conversations.filter((conversation) => scope.conversations.includes(conversation.id)),
+    messages: data.messages.filter((message) => scope.conversations.includes(message.conversationId)),
+  };
+}
+
 export const plaintext: Protocol = {
   version: 'v1',
   needsIdentity: false,
   needsConversationKey: false,
+  scope: TWO_PEOPLE,
   outgoing: async (text) => ({ content: text }),
   incoming: async (message) => ({ ...base(message), text: message.content, status: 'plain' }),
 };
@@ -95,6 +124,7 @@ export const serverSide: Protocol = {
   version: 'v2',
   needsIdentity: false,
   needsConversationKey: false,
+  scope: TWO_PEOPLE,
   outgoing: async (text) => ({ content: text }),
   incoming: async (message) => ({ ...base(message), text: message.content, status: 'plain' }),
 };

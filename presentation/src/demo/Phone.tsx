@@ -1,10 +1,10 @@
 /** One character's phone, running the Whisper chat app. Everything is sized to be read from the back of a room. */
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import type { Conversation } from '@whisper/shared';
 import { cast, castById, type Shape, type Who } from '../theme.ts';
 import { api } from './api.ts';
 import { keystore, useEphemeral, useIdentity } from './keystore.ts';
-import type { DisplayMessage, Protocol } from './protocols.ts';
+import { people, type DisplayMessage, type Protocol } from './protocols.ts';
 import { useShared } from './shared.ts';
 import { usePolling } from './usePolling.ts';
 
@@ -47,7 +47,7 @@ export function KeyGlyph({ ephemeral = false, size = 34 }: { ephemeral?: boolean
   );
 }
 
-function UserSwitcher({ userId, onChange }: { userId: string; onChange: (userId: string) => void }) {
+function UserSwitcher({ userId, choices, onChange }: { userId: string; choices: Who[]; onChange: (userId: string) => void }) {
   const [open, setOpen] = useShared('switcher', false);
   return (
     <div className="switcher">
@@ -57,7 +57,7 @@ function UserSwitcher({ userId, onChange }: { userId: string; onChange: (userId:
       </button>
       {open && (
         <div className="switcher-menu" role="menu">
-          {(Object.keys(cast) as Who[]).map((who) => (
+          {choices.map((who) => (
             <button
               key={who}
               type="button"
@@ -204,7 +204,10 @@ export function Phone({ protocol, userId, onUserChange, hidden = false }: {
   const ephemeralKeys = useEphemeral(userId);
 
   const loadConversations = useCallback(() => api.conversations(userId), [userId]);
-  const { data: conversations = [] } = usePolling(loadConversations, 1000);
+  const { data: everyConversation = [] } = usePolling(loadConversations, 1000);
+  // A demo about one chat shows that chat and no others.
+  const only = protocol.scope?.conversations;
+  const conversations = useMemo(() => (only ? everyConversation.filter((c) => only.includes(c.id)) : everyConversation), [everyConversation, only]);
   const conversation = conversations.find((c) => c.id === conversationId);
 
   // Switching user, or being removed from a conversation, returns to the list. A window that has
@@ -242,7 +245,7 @@ export function Phone({ protocol, userId, onUserChange, hidden = false }: {
           {protocol.needsIdentity && identity && (
             <span className="phone-secure" role="img" aria-label="End-to-end encrypted"><LockGlyph /></span>
           )}
-          <UserSwitcher userId={userId} onChange={onUserChange} />
+          <UserSwitcher userId={userId} choices={people(protocol)} onChange={onUserChange} />
         </header>
         {needsIdentity ? (
           <KeySetup
