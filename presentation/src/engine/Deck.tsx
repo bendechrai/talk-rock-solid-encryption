@@ -54,10 +54,12 @@ function isControl(target: EventTarget | null): boolean {
  * presenter's notes window: it shows the place it is given and never moves by itself, so every key
  * and click belongs to whatever is on the slide.
  */
-export function Deck({ scenes, talk, onTalk, live = false, follow, mirror, still = false }: {
+export function Deck({ scenes, talk, onTalk, live = false, waiting = false, follow, mirror, still = false }: {
   scenes: Scene[]; follow?: string; mirror?: RemotePosition | null;
   /** The presenter's own stage: connect straight away, so the room can follow from the first slide. */
   live?: boolean;
+  /** A visitor with no stage to follow yet: the title slide, and none of the presenter's tools. */
+  waiting?: boolean;
   /** Which cut of the talk `scenes` is. The stage tells its notes window and followers. */
   talk?: string;
   /** Told when the notes window asks for a different cut, or a follower finds the stage is giving one. */
@@ -65,10 +67,10 @@ export function Deck({ scenes, talk, onTalk, live = false, follow, mirror, still
   /** With `mirror`: jump to each place instead of playing the step that leads to it. */
   still?: boolean;
 }) {
-  const copy = follow !== undefined || mirror !== undefined;
+  const copy = follow !== undefined || mirror !== undefined || waiting;
   const fixed = mirror !== undefined;
   // A copy inside the notes window leaves the address bar alone: there are two of them in it.
-  const [position, setPosition] = useState<Position>(() => (mirror !== undefined ? { scene: 0, step: 0 } : fromHash(scenes)));
+  const [position, setPosition] = useState<Position>(() => (mirror !== undefined || follow !== undefined || waiting ? { scene: 0, step: 0 } : fromHash(scenes)));
   const [blank, setBlank] = useState(false);
   /** Set when the browser refused to open the notes window, to offer it as a link instead. */
   const [notesBlocked, setNotesBlocked] = useState(false);
@@ -78,7 +80,8 @@ export function Deck({ scenes, talk, onTalk, live = false, follow, mirror, still
   // may not go past it. Going back stops them following until they ask to catch up.
   /** Where the stage is now, and the furthest it has been. Null until the stage says. */
   const stageAt = useRef<Position | null>(null);
-  const covered = useRef<Position | null>(null);
+  // Until the stage says where it is, a visitor has the title slide and nothing more.
+  const covered = useRef<Position | null>(follow !== undefined || waiting ? { scene: 0, step: 0 } : null);
   const inStep = useRef(true);
   const [synced, setSynced] = useState(true);
 
@@ -327,6 +330,7 @@ export function Deck({ scenes, talk, onTalk, live = false, follow, mirror, still
         </aside>
       )}
       {audienceCode && remote.follow && <AudienceCode follow={remote.follow} />}
+      {waiting && <p className="sync-prompt waiting">The talk has not started yet</p>}
       {follow !== undefined && !synced && (
         <button type="button" className="sync-prompt" onClick={() => { if (stageAt.current) moveTo(stageAt.current); }}>
           Sync with Ben

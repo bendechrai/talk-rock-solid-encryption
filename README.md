@@ -157,8 +157,8 @@ while people settle, or the last slide.
 
 Under the code is the talk's own address to type, for anyone on a laptop or without a camera.
 Anyone who opens that address while your stage is open is taken to follow it, whether or not
-you have shown the code. With no stage open, the address gives a visitor their own copy of the
-slides.
+you have shown the code. With no stage open, a visitor waits on the title slide and can go no
+further, before the talk and after it.
 
 Someone following can go back over anything you have covered, but not ahead of it. Going back
 stops them following, and a "Sync with Ben" button appears in the corner of their screen to

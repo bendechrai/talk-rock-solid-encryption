@@ -89,3 +89,20 @@ test('devices: the record survives a restart, and the stage key adds a presenter
   assert.equal((await guest.call('POST', '/api/device/claim', { key })).body?.owner, true);
   assert.equal((await guest.call('GET', '/api/users')).status, 200);
 });
+
+test('devices: a browser let in by the stage key does not take the presenter\'s place', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'talk-devices-'));
+  const path = join(dir, 'stage.json');
+  const app = createApp(new Database(), new Devices(path));
+  const { key } = JSON.parse(readFileSync(path, 'utf8')) as { key: string };
+
+  // An audit arrives first, with the key.
+  const audit = browser(app);
+  await audit.load('presenter');
+  assert.equal((await audit.call('POST', '/api/device/claim', { key })).body?.owner, true);
+
+  // The presenter opens the stage afterwards, and is still the first stage.
+  const stage = browser(app);
+  assert.equal((await stage.load('stage')).body?.owner, true);
+  assert.equal((await browser(app).load('stage')).body?.owner, false);
+});

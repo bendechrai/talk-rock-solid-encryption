@@ -35,6 +35,12 @@ interface Saved {
   allowed: string[];
   /** True when the presenter has opened the demos to everyone. */
   open: boolean;
+  /**
+   * True once a browser has become the presenter's by being the first to open the stage. A
+   * browser let in by the stage key does not count, so an audit run before the presenter has
+   * opened the talk cannot take that place.
+   */
+  claimed: boolean;
 }
 
 interface Seen {
@@ -80,7 +86,7 @@ export class Devices {
   }
 
   private load(): Saved {
-    const fresh: Saved = { key: randomBytes(32).toString('base64url'), owners: [], allowed: [], open: false };
+    const fresh: Saved = { key: randomBytes(32).toString('base64url'), owners: [], allowed: [], open: false, claimed: false };
     if (this.path && existsSync(this.path)) {
       try {
         return { ...fresh, ...(JSON.parse(readFileSync(this.path, 'utf8')) as Partial<Saved>) };
@@ -169,8 +175,9 @@ export class Devices {
       }
       this.meet(c, hashed, kind);
       // The first browser to open the stage is the presenter's.
-      if (kind === 'stage' && this.saved.owners.length === 0) {
-        this.saved.owners.push(hashed);
+      if (kind === 'stage' && !this.saved.claimed) {
+        this.saved.claimed = true;
+        if (!this.saved.owners.includes(hashed)) this.saved.owners.push(hashed);
         this.persist();
       }
       return c.json(this.status(hashed));

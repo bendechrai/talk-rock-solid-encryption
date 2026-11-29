@@ -24,7 +24,7 @@ const solo = params.has('solo');
 
 /**
  * Someone who opens the talk's own address, and is not the presenter, is taken to follow the
- * presenter's stage whenever it is open. With no stage to follow they have their own copy.
+ * presenter's stage whenever it is open. With no stage to follow they wait on the title slide.
  */
 function useLiveFollow(enabled: boolean): string | null {
   const [live, setLive] = useState<string | null>(null);
@@ -70,6 +70,7 @@ function Talk() {
       scenes={scenes}
       talk={talk}
       live={owner && !solo}
+      waiting={!owner && following === undefined}
       follow={following}
       onTalk={onTalk}
     />
@@ -78,7 +79,8 @@ function Talk() {
 
 // Register this browser before drawing anything, so that whoever opens the stage first owns it:
 // by the time a code is on screen for anyone else to scan, that has already happened.
-void registerDevice(remote ? 'presenter' : follow ? 'audience' : 'stage').then(() => {
+// An audit's stage is let in by the stage key; it must not count as the first to open the stage.
+void registerDevice(remote || solo ? 'presenter' : follow ? 'audience' : 'stage').then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       {remote ? <Remote token={remote} /> : <Talk />}

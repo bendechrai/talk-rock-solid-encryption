@@ -135,7 +135,8 @@ body {
   opacity: 0.8;
   cursor: pointer;
 }
-.sync-prompt:hover, .sync-prompt:focus-visible { opacity: 1; border-color: var(--cipher); }
+.sync-prompt.waiting { margin: 0; color: var(--muted); cursor: default; }
+button.sync-prompt:hover, button.sync-prompt:focus-visible { opacity: 1; border-color: var(--cipher); }
 
 @media (prefers-reduced-motion: reduce) {
   .flow, .scene { animation: none; }
