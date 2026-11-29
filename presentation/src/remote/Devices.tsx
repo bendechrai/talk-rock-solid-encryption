@@ -15,7 +15,7 @@ function doing(device: ListedDevice): string {
  * have them. Any screen can be made a presenter's as well, such as a second laptop.
  */
 export function Devices({ onClose }: { onClose: () => void }) {
-  const [list, setList] = useState<{ open: boolean; devices: ListedDevice[] } | null>(null);
+  const [list, setList] = useState<{ open: boolean; browse: boolean; devices: ListedDevice[] } | null>(null);
 
   const refresh = useCallback(async () => {
     const latest = await devices.list();
@@ -31,6 +31,10 @@ export function Devices({ onClose }: { onClose: () => void }) {
   const setOpen = (open: boolean) => {
     setList((current) => current && { ...current, open });
     void devices.open(open).then(refresh);
+  };
+  const setBrowse = (browse: boolean) => {
+    setList((current) => current && { ...current, browse });
+    void devices.browse(browse).then(refresh);
   };
   const allow = (id: string, demos: boolean) => {
     setList((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, demos } : d)) });
@@ -56,6 +60,10 @@ export function Devices({ onClose }: { onClose: () => void }) {
           <label className="remote-device everyone">
             <span><strong>Everyone</strong><small>Open the demos to every screen, listed or not</small></span>
             <input type="checkbox" checked={list.open} onChange={(event) => setOpen(event.target.checked)} />
+          </label>
+          <label className="remote-device everyone">
+            <span><strong>Slides open to read</strong><small>With no stage open, visitors can page through the deck. Turns on by itself at the last slide.</small></span>
+            <input type="checkbox" checked={list.browse} onChange={(event) => setBrowse(event.target.checked)} />
           </label>
           <ul>
             {shown.map((device) => (

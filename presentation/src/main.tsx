@@ -48,11 +48,13 @@ function useLiveFollow(enabled: boolean): string | null {
 
 /** The stage, or a follower's copy of it. A browser not allowed into the demos gets a placeholder. */
 function Talk() {
-  const { owner, demos } = useDevice();
+  const { owner, demos, browse } = useDevice();
   const [talk, setTalk] = useState<Cut>(chosen);
   const live = useLiveFollow(follow === null && !owner);
   const following = follow ?? live ?? undefined;
   const scenes = useMemo(() => (demos ? talks[talk] : withoutDemos(talks[talk])), [demos, talk]);
+  // With no stage to follow, a visitor waits on the title slide, or reads the deck once a talk has ended.
+  const visitor = owner || following !== undefined ? undefined : browse ? 'browsing' : 'waiting';
   const followingNow = following !== undefined;
   const onTalk = useCallback((told: string) => {
     if (!isTalk(told)) return;
@@ -67,11 +69,11 @@ function Talk() {
   // is a different deck: start it afresh.
   return (
     <Deck
-      key={`${talk}:${following ?? ''}:${owner ? 'stage' : 'visitor'}`}
+      key={`${talk}:${following ?? ''}:${owner ? 'stage' : visitor}`}
       scenes={scenes}
       talk={talk}
       live={owner && !solo}
-      waiting={!owner && following === undefined}
+      visitor={visitor}
       follow={following}
       onTalk={onTalk}
     />

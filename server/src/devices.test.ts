@@ -121,9 +121,32 @@ test('devices: the presenter can make another screen a presenter too, and take i
   assert.equal((await stage.call('POST', `/api/device/all/${mine?.id}`, { owner: false })).status, 400);
 
   assert.equal((await stage.call('POST', `/api/device/all/${arrived?.id}`, { owner: true })).status, 200);
-  assert.deepEqual((await second.call('GET', '/api/device')).body, { id: arrived?.id, owner: true, demos: true });
+  assert.deepEqual((await second.call('GET', '/api/device')).body, { id: arrived?.id, owner: true, demos: true, browse: false });
   assert.equal((await second.call('GET', '/api/device/all')).status, 200);
 
   assert.equal((await stage.call('POST', `/api/device/all/${arrived?.id}`, { owner: false })).status, 200);
   assert.equal((await second.call('GET', '/api/users')).status, 403);
+});
+
+test('devices: the deck opens to read when the presenter reaches the last slide, and can be closed again', async () => {
+  const app = createApp(new Database());
+  const stage = browser(app);
+  const guest = browser(app);
+  await stage.load('stage');
+  assert.equal((await guest.load('stage')).body?.browse, false);
+
+  const token = 'abcdefghijklmnopqrstuv';
+  const abort = new AbortController();
+  await app.request(`/api/remote/${token}/events?role=stage`, { signal: abort.signal });
+  // A visitor cannot open it by claiming to have finished.
+  await guest.call('POST', `/api/remote/${token}/position`, { scene: 'meta-thanks', step: 0, finished: true });
+  assert.equal((await guest.call('GET', '/api/device')).body?.browse, false);
+
+  await stage.call('POST', `/api/remote/${token}/position`, { scene: 'meta-thanks', step: 0, finished: true });
+  assert.equal((await guest.call('GET', '/api/device')).body?.browse, true);
+
+  assert.equal((await guest.call('POST', '/api/device/all/browse', { browse: false })).status, 403);
+  assert.equal((await stage.call('POST', '/api/device/all/browse', { browse: false })).status, 200);
+  assert.equal((await guest.call('GET', '/api/device')).body?.browse, false);
+  abort.abort();
 });

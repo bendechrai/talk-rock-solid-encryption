@@ -87,9 +87,11 @@ export interface RemoteOptions {
   onListener?: OnListener;
   /** Whether the caller is one of the presenter's own browsers. Without it, nobody is. */
   isPresenter?: (c: Context) => boolean;
+  /** Told when a presenter's stage reaches the last slide of the talk. */
+  onFinished?: () => void;
 }
 
-export function createRemote({ onListener, isPresenter }: RemoteOptions = {}): Hono {
+export function createRemote({ onListener, isPresenter, onFinished }: RemoteOptions = {}): Hono {
   const channels = new Map<string, Channel>();
   let opened = 0;
   /** The same channels, by their follow token. */
@@ -187,8 +189,10 @@ export function createRemote({ onListener, isPresenter }: RemoteOptions = {}): H
   remote.post('/:token/position', async (c) => {
     const channel = existing(c);
     if (!channel) return c.json({ error: 'Unknown token' }, 404);
-    const position = parsePosition(await c.req.json().catch(() => null));
+    const body: unknown = await c.req.json().catch(() => null);
+    const position = parsePosition(body);
     if (!position) return c.json({ error: 'position must be { scene, step }' }, 400);
+    if ((body as { finished?: unknown }).finished === true && isPresenter?.(c)) onFinished?.();
     const before = channel.position === null ? null : parsePlace(JSON.parse(channel.position));
     if (before && (before.scene !== position.scene || before.step !== position.step)) channel.moved = ++opened;
     channel.position = JSON.stringify(position);

@@ -12,6 +12,8 @@ export interface RemotePosition {
   audienceCode?: boolean;
   /** Which cut of the talk the stage is giving, so the notes and followers show the same one. */
   talk?: string;
+  /** True on the last slide. A presenter's stage reaching it opens the deck for visitors to read afterwards. */
+  finished?: boolean;
 }
 
 export type RemoteCommand =

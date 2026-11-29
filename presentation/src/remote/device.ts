@@ -13,6 +13,8 @@ export interface Device {
   owner: boolean;
   /** True when this browser may use the demos. */
   demos: boolean;
+  /** True when visitors may read the whole deck while no stage is open. */
+  browse: boolean;
 }
 
 export interface ListedDevice extends Device {
@@ -25,7 +27,7 @@ export interface ListedDevice extends Device {
 
 const KEY = 'stage-key';
 // If the server cannot be asked, show the demos and let them say what is wrong.
-let known: Device = { owner: false, demos: true };
+let known: Device = { owner: false, demos: true, browse: false };
 
 async function send<T>(path: string, body?: unknown): Promise<T | null> {
   try {
@@ -62,7 +64,7 @@ export function useDevice(): Device {
       const latest = await send<Device>('');
       if (!latest) return;
       known = latest;
-      setDevice((current) => (current.owner === latest.owner && current.demos === latest.demos ? current : latest));
+      setDevice((current) => (current.owner === latest.owner && current.demos === latest.demos && current.browse === latest.browse ? current : latest));
     };
     const timer = window.setInterval(check, 4000);
     return () => window.clearInterval(timer);
@@ -71,7 +73,8 @@ export function useDevice(): Device {
 }
 
 export const devices = {
-  list: () => send<{ open: boolean; devices: ListedDevice[] }>('/all'),
+  list: () => send<{ open: boolean; browse: boolean; devices: ListedDevice[] }>('/all'),
+  browse: (browse: boolean) => send('/all/browse', { browse }),
   allow: (id: string, demos: boolean) => send('/all/' + id, { demos }),
   present: (id: string, owner: boolean) => send('/all/' + id, { owner }),
   open: (open: boolean) => send('/all/open', { open }),

@@ -54,12 +54,15 @@ function isControl(target: EventTarget | null): boolean {
  * presenter's notes window: it shows the place it is given and never moves by itself, so every key
  * and click belongs to whatever is on the slide.
  */
-export function Deck({ scenes, talk, onTalk, live = false, waiting = false, follow, mirror, still = false }: {
+export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirror, still = false }: {
   scenes: Scene[]; follow?: string; mirror?: RemotePosition | null;
   /** The presenter's own stage: connect straight away, so the room can follow from the first slide. */
   live?: boolean;
-  /** A visitor with no stage to follow yet: the title slide, and none of the presenter's tools. */
-  waiting?: boolean;
+  /**
+   * Someone with no stage to follow, who gets none of the presenter's tools. Waiting, they have
+   * the title slide and nothing more; browsing, after a talk, the whole deck.
+   */
+  visitor?: 'waiting' | 'browsing';
   /** Which cut of the talk `scenes` is. The stage tells its notes window and followers. */
   talk?: string;
   /** Told when the notes window asks for a different cut, or a follower finds the stage is giving one. */
@@ -67,7 +70,8 @@ export function Deck({ scenes, talk, onTalk, live = false, waiting = false, foll
   /** With `mirror`: jump to each place instead of playing the step that leads to it. */
   still?: boolean;
 }) {
-  const copy = follow !== undefined || mirror !== undefined || waiting;
+  const waiting = visitor === 'waiting';
+  const copy = follow !== undefined || mirror !== undefined || visitor !== undefined;
   const fixed = mirror !== undefined;
   // A copy inside the notes window leaves the address bar alone: there are two of them in it.
   const [position, setPosition] = useState<Position>(() => (mirror !== undefined || follow !== undefined || waiting ? { scene: 0, step: 0 } : fromHash(scenes)));
@@ -142,7 +146,7 @@ export function Deck({ scenes, talk, onTalk, live = false, waiting = false, foll
       if (index !== -1) moveTo({ scene: index, step: command.step });
     }
   }, [scenes, next, previous, moveTo, onTalk]);
-  const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode, talk }, onCommand, !copy);
+  const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode, talk, finished: position.scene === scenes.length - 1 }, onCommand, !copy);
   const { pair } = remote;
   useEffect(() => {
     if (live && !copy) pair();

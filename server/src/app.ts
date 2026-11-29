@@ -196,7 +196,7 @@ export function createApp(db: Database, devices: Devices = new Devices()): Hono 
 
   // ---- Presenter remote: relays slide position and next/back between the stage and a phone ----
 
-  app.route('/api/remote', createRemote({ onListener: (c, role) => devices.connect(c, role), isPresenter: (c) => devices.owns(c) }));
+  app.route('/api/remote', createRemote({ onListener: (c, role) => devices.connect(c, role), isPresenter: (c) => devices.owns(c), onFinished: () => devices.setBrowse(true) }));
 
   return app;
 }

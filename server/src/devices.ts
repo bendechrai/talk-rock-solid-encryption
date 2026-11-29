@@ -41,6 +41,8 @@ interface Saved {
    * opened the talk cannot take that place.
    */
   claimed: boolean;
+  /** True when visitors may read the whole deck while no stage is open: set when a talk ends. */
+  browse: boolean;
 }
 
 interface Seen {
@@ -86,7 +88,7 @@ export class Devices {
   }
 
   private load(): Saved {
-    const fresh: Saved = { key: randomBytes(32).toString('base64url'), owners: [], allowed: [], open: false, claimed: false };
+    const fresh: Saved = { key: randomBytes(32).toString('base64url'), owners: [], allowed: [], open: false, claimed: false, browse: false };
     if (this.path && existsSync(this.path)) {
       try {
         return { ...fresh, ...(JSON.parse(readFileSync(this.path, 'utf8')) as Partial<Saved>) };
@@ -154,7 +156,14 @@ export class Devices {
   }
 
   private status(hashed: string) {
-    return { id: publicId(hashed), owner: this.isOwner(hashed), demos: this.mayDemo(hashed) };
+    return { id: publicId(hashed), owner: this.isOwner(hashed), demos: this.mayDemo(hashed), browse: this.saved.browse };
+  }
+
+  /** Let visitors read the whole deck while no stage is open, or stop them. */
+  setBrowse(browse: boolean): void {
+    if (this.saved.browse === browse) return;
+    this.saved.browse = browse;
+    this.persist();
   }
 
   routes(): Hono {
@@ -185,7 +194,7 @@ export class Devices {
 
     routes.get('/', (c) => {
       const hashed = this.who(c);
-      return c.json(hashed ? this.status(hashed) : { id: null, owner: false, demos: this.mayDemo(null) });
+      return c.json(hashed ? this.status(hashed) : { id: null, owner: false, demos: this.mayDemo(null), browse: this.saved.browse });
     });
 
     // Whoever holds the stage key makes this browser a presenter's device too.
@@ -218,13 +227,19 @@ export class Devices {
         if (connected.length === 0 && !owner && !chosen) continue;
         devices.push({ id: publicId(hashed), kind: device.kind, label: device.label, connected, owner, demos: this.mayDemo(hashed), you: hashed === me });
       }
-      return c.json({ open: this.saved.open, devices });
+      return c.json({ open: this.saved.open, browse: this.saved.browse, devices });
     });
 
     routes.post('/all/open', async (c) => {
       const body: unknown = await c.req.json().catch(() => null);
       this.saved.open = (body as { open?: unknown } | null)?.open === true;
       this.persist();
+      return c.json({ ok: true });
+    });
+
+    routes.post('/all/browse', async (c) => {
+      const body: unknown = await c.req.json().catch(() => null);
+      this.setBrowse((body as { browse?: unknown } | null)?.browse === true);
       return c.json({ ok: true });
     });
 
