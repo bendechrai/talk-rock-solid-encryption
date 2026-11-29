@@ -12,7 +12,7 @@ function doing(device: ListedDevice): string {
 /**
  * The presenter's list of every screen connected to the talk, with a switch for each: a
  * placeholder in place of the demos, or the demos themselves. The presenter's own devices always
- * have them.
+ * have them. Any screen can be made a presenter's as well, such as a second laptop.
  */
 export function Devices({ onClose }: { onClose: () => void }) {
   const [list, setList] = useState<{ open: boolean; devices: ListedDevice[] } | null>(null);
@@ -37,6 +37,11 @@ export function Devices({ onClose }: { onClose: () => void }) {
     void devices.allow(id, demos).then(refresh);
   };
 
+  const present = (id: string, owner: boolean) => {
+    setList((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, owner, demos: owner || d.demos } : d)) });
+    void devices.present(id, owner).then(refresh);
+  };
+
   const order = (device: ListedDevice) => (device.owner ? 0 : device.kind === 'presenter' ? 1 : 2);
   const shown = [...(list?.devices ?? [])].sort((a, b) => order(a) - order(b) || a.label.localeCompare(b.label));
 
@@ -55,11 +60,16 @@ export function Devices({ onClose }: { onClose: () => void }) {
           <ul>
             {shown.map((device) => (
               <li key={device.id}>
-                <label className="remote-device">
+                <div className="remote-device">
                   <span>
                     <strong>{device.label}{device.you ? ' (this one)' : ''}</strong>
                     <small>{device.owner ? 'yours' : device.kind === 'presenter' ? 'paired' : 'audience'} - {doing(device)}</small>
                   </span>
+                  {!device.you && (
+                    <button type="button" className={device.owner ? 'on' : undefined} aria-pressed={device.owner} onClick={() => present(device.id, !device.owner)}>
+                      {device.owner ? 'Presenter' : 'Make presenter'}
+                    </button>
+                  )}
                   <input
                     type="checkbox"
                     aria-label={`Demos on ${device.label}`}
@@ -67,11 +77,12 @@ export function Devices({ onClose }: { onClose: () => void }) {
                     disabled={device.owner || list.open}
                     onChange={(event) => allow(device.id, event.target.checked)}
                   />
-                </label>
+                </div>
               </li>
             ))}
           </ul>
           <p>On: the live demos. Off: a "Live demo" placeholder, and the server refuses that screen's demo requests.</p>
+          <p>A presenter's screen is a stage of its own, with the demos, the notes window and this list. Followers go with whichever stage moved last.</p>
         </>
       )}
     </aside>

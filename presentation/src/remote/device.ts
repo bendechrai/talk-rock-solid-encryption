@@ -73,5 +73,6 @@ export function useDevice(): Device {
 export const devices = {
   list: () => send<{ open: boolean; devices: ListedDevice[] }>('/all'),
   allow: (id: string, demos: boolean) => send('/all/' + id, { demos }),
+  present: (id: string, owner: boolean) => send('/all/' + id, { owner }),
   open: (open: boolean) => send('/all/open', { open }),
 };

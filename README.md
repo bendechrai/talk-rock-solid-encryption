@@ -188,7 +188,8 @@ presenting computer is mirrored to the stage.
 Until a stage has been opened nothing is locked, so a fresh checkout works as before. The
 record of which browser is yours is kept beside the database (`stage.json` in the data volume)
 and survives a restart; `docker compose down -v` forgets it along with the demo data. The same
-file holds a stage key. Opening the talk as `/?stage-key=<key>` makes that browser yours as
+file holds a stage key. (The easier way to add a second laptop is "Make presenter" beside it in
+Screens, once it is open and following.) Opening the talk as `/?stage-key=<key>` makes that browser yours as
 well, which is how to move to another laptop, and how the audit scripts get in: they read the
 key from the running container, or from `TALK_STAGE_KEY`.
 

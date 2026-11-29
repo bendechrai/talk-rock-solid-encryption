@@ -106,3 +106,24 @@ test('devices: a browser let in by the stage key does not take the presenter\'s 
   assert.equal((await stage.load('stage')).body?.owner, true);
   assert.equal((await browser(app).load('stage')).body?.owner, false);
 });
+
+test('devices: the presenter can make another screen a presenter too, and take it back', async () => {
+  const app = createApp(new Database());
+  const stage = browser(app);
+  const second = browser(app);
+  await stage.load('stage');
+  const arrived = (await second.load('stage')).body;
+  assert.equal(arrived?.owner, false);
+
+  // Only a presenter can, and not on the screen they are using.
+  assert.equal((await second.call('POST', `/api/device/all/${arrived?.id}`, { owner: true })).status, 403);
+  const mine = (await stage.call('GET', '/api/device')).body;
+  assert.equal((await stage.call('POST', `/api/device/all/${mine?.id}`, { owner: false })).status, 400);
+
+  assert.equal((await stage.call('POST', `/api/device/all/${arrived?.id}`, { owner: true })).status, 200);
+  assert.deepEqual((await second.call('GET', '/api/device')).body, { id: arrived?.id, owner: true, demos: true });
+  assert.equal((await second.call('GET', '/api/device/all')).status, 200);
+
+  assert.equal((await stage.call('POST', `/api/device/all/${arrived?.id}`, { owner: false })).status, 200);
+  assert.equal((await second.call('GET', '/api/users')).status, 403);
+});

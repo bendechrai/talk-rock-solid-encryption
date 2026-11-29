@@ -63,10 +63,11 @@ function Talk() {
     url.searchParams.set('talk', told);
     window.history.replaceState(null, '', url);
   }, [followingNow]);
-  // A different cut, or starting to follow, is a different deck: start it afresh.
+  // A different cut, starting to follow, or being made a presenter's screen (or no longer one)
+  // is a different deck: start it afresh.
   return (
     <Deck
-      key={`${talk}:${following ?? ''}`}
+      key={`${talk}:${following ?? ''}:${owner ? 'stage' : 'visitor'}`}
       scenes={scenes}
       talk={talk}
       live={owner && !solo}

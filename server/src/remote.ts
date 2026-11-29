@@ -36,6 +36,8 @@ interface Channel {
   presented: boolean;
   /** Later channels have higher numbers. */
   opened: number;
+  /** Raised each time the stage moves, so that of two presenter's stages the one being driven is the one followed. */
+  moved: number;
 }
 
 const TOKEN = /^[A-Za-z0-9_-]{22,64}$/;
@@ -117,7 +119,7 @@ export function createRemote({ onListener, isPresenter }: RemoteOptions = {}): H
     let found: Channel | undefined;
     for (const channel of channels.values()) {
       if (!channel.presented || count(channel, 'stage') === 0) continue;
-      if (!found || channel.opened > found.opened) found = channel;
+      if (!found || channel.moved > found.moved || (channel.moved === found.moved && channel.opened > found.opened)) found = channel;
     }
     return c.json({ follow: found?.follow ?? null });
   });
@@ -136,7 +138,7 @@ export function createRemote({ onListener, isPresenter }: RemoteOptions = {}): H
       // Only a stage opens a channel, so a phone with a stale or guessed token gets nowhere.
       if (role !== 'stage') return c.json({ error: 'No stage is using this token' }, 404);
       if (channels.size >= MAX_CHANNELS) return c.json({ error: 'Too many remotes in use' }, 503);
-      channel = { position: null, follow: followToken(token), listeners: new Set(), presented: false, opened: ++opened };
+      channel = { position: null, follow: followToken(token), listeners: new Set(), presented: false, opened: ++opened, moved: 0 };
       channels.set(token, channel);
       followed.set(channel.follow, channel);
     }
@@ -187,6 +189,8 @@ export function createRemote({ onListener, isPresenter }: RemoteOptions = {}): H
     if (!channel) return c.json({ error: 'Unknown token' }, 404);
     const position = parsePosition(await c.req.json().catch(() => null));
     if (!position) return c.json({ error: 'position must be { scene, step }' }, 400);
+    const before = channel.position === null ? null : parsePlace(JSON.parse(channel.position));
+    if (before && (before.scene !== position.scene || before.step !== position.step)) channel.moved = ++opened;
     channel.position = JSON.stringify(position);
     broadcast(channel, 'position', channel.position, ['remote', 'audience']);
     return c.json({ ok: true });

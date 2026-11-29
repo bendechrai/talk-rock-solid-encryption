@@ -232,9 +232,18 @@ export class Devices {
       const hashed = [...this.seen.keys()].find((h) => publicId(h) === c.req.param('id'));
       if (!hashed) return c.json({ error: 'No such device' }, 404);
       const body: unknown = await c.req.json().catch(() => null);
-      const demos = (body as { demos?: unknown } | null)?.demos === true;
-      this.saved.allowed = this.saved.allowed.filter((h) => h !== hashed);
-      if (demos) this.saved.allowed.push(hashed);
+      const { demos, owner } = (body ?? {}) as { demos?: unknown; owner?: unknown };
+      if (typeof owner === 'boolean') {
+        // Making another screen the presenter's too, or taking that back. Not your own: the
+        // talk must never be left with nobody able to open this list.
+        if (hashed === this.who(c)) return c.json({ error: 'Not on the screen you are using' }, 400);
+        this.saved.owners = this.saved.owners.filter((h) => h !== hashed);
+        if (owner) this.saved.owners.push(hashed);
+      }
+      if (typeof demos === 'boolean') {
+        this.saved.allowed = this.saved.allowed.filter((h) => h !== hashed);
+        if (demos) this.saved.allowed.push(hashed);
+      }
       this.persist();
       return c.json({ ok: true });
     });
