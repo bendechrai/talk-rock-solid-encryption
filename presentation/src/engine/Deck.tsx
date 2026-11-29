@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AudienceCode } from '../remote/AudienceCode.tsx';
+import { showDemo, useDemoBroadcast } from '../remote/demoMirror.ts';
 import { listen, remoteUrl, type RemoteCommand, type RemotePosition } from '../remote/link.ts';
 import { useStageRemote } from '../remote/useStageRemote.ts';
 import { Stage } from './Stage.tsx';
@@ -148,6 +149,8 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
   }, [scenes, next, previous, moveTo, onTalk]);
   const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode, talk, finished: position.scene === scenes.length - 1 }, onCommand, !copy);
   const { pair } = remote;
+  // While a demo is on stage, the audience is sent what it looks like.
+  useDemoBroadcast(stage, remote.token, scene.id, !copy);
   useEffect(() => {
     if (live && !copy) pair();
   }, [live, copy, pair]);
@@ -156,6 +159,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
   useEffect(() => {
     if (!follow) return;
     return listen(follow, 'audience', {
+      onDemo: (demo) => showDemo(demo.scene, demo.html),
       onPosition: (place) => {
         if (place.talk !== undefined && place.talk !== talk) {
           onTalk?.(place.talk);

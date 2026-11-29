@@ -143,6 +143,9 @@ button.sync-prompt:hover, button.sync-prompt:focus-visible { opacity: 1; border-
 }
 
 /* Shown to someone following along, in place of a live demo. */
+/* What the presenter's demo looks like, on a follower's screen: to watch, not to use. */
+.demo-mirror { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+
 .watch-demo {
   position: absolute;
   left: 80px;

@@ -158,3 +158,20 @@ test('remote: the talk\'s own address follows the presenter\'s stage, and no oth
   stranger.abort();
   stage.abort();
 });
+
+test('remote: the audience is sent what a live demo looks like, including someone who joins during it', async () => {
+  const { post, listen } = setup();
+  const stage = await listen(TOKEN, 'stage');
+  const { token: follow } = (await stage.next('follow')) as { token: string };
+  const early = await listen(follow, 'audience');
+
+  assert.equal(await post(`/api/remote/${TOKEN}/demo`, { scene: 'demo-1', html: '<div class="demo">hello</div>' }), 200);
+  assert.deepEqual(await early.next('demo'), { scene: 'demo-1', html: '<div class="demo">hello</div>' });
+  const late = await listen(follow, 'audience');
+  assert.deepEqual(await late.next('demo'), { scene: 'demo-1', html: '<div class="demo">hello</div>' });
+
+  // The token the audience holds cannot send one, and an oversized one is refused.
+  assert.equal(await post(`/api/remote/${follow}/demo`, { scene: 'demo-1', html: 'x' }), 404);
+  assert.equal(await post(`/api/remote/${TOKEN}/demo`, { scene: 'demo-1', html: 'x'.repeat(600_001) }), 413);
+  stage.close(); early.close(); late.close();
+});

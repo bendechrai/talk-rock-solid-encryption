@@ -97,6 +97,8 @@ export interface Handlers {
   onPosition?: (position: RemotePosition) => void;
   onCommand?: (command: RemoteCommand) => void;
   onPresence?: (presence: Presence) => void;
+  /** A follower is sent what a live demo looks like on stage. */
+  onDemo?: (demo: { scene: string; html: string }) => void;
   /** The stage is told the token its audience can follow on. */
   onFollow?: (follow: string) => void;
 }
@@ -111,7 +113,9 @@ export function listen(token: string, role: Role, handlers: Handlers): () => voi
   let stopped = false;
 
   const open = () => {
-    source = new EventSource(`/api/remote/${token}/events?role=${role}`);
+    // A stage opened with ?solo (the audit scripts') says so, and the room is never sent to it.
+    const solo = role === 'stage' && new URLSearchParams(window.location.search).has('solo');
+    source = new EventSource(`/api/remote/${token}/events?role=${role}${solo ? '&solo=1' : ''}`);
     source.addEventListener('open', () => handlers.onConnected?.(true));
     source.addEventListener('position', (event) => {
       const position = parse<RemotePosition>(event);
@@ -124,6 +128,10 @@ export function listen(token: string, role: Role, handlers: Handlers): () => voi
     source.addEventListener('presence', (event) => {
       const presence = parse<Presence>(event);
       if (presence) handlers.onPresence?.(presence);
+    });
+    source.addEventListener('demo', (event) => {
+      const demo = parse<{ scene: string; html: string }>(event);
+      if (demo && typeof demo.scene === 'string' && typeof demo.html === 'string') handlers.onDemo?.(demo);
     });
     source.addEventListener('follow', (event) => {
       const follow = parse<{ token: string }>(event);
@@ -144,7 +152,7 @@ export function listen(token: string, role: Role, handlers: Handlers): () => voi
   };
 }
 
-function post(token: string, what: 'position' | 'command', body: RemotePosition | RemoteCommand): void {
+function post(token: string, what: 'position' | 'command' | 'demo', body: RemotePosition | RemoteCommand | { scene: string; html: string }): void {
   // A lost message is not worth an error on stage: the next one carries the full state anyway.
   void fetch(`/api/remote/${token}/${what}`, {
     method: 'POST',
@@ -154,4 +162,5 @@ function post(token: string, what: 'position' | 'command', body: RemotePosition 
 }
 
 export const sendPosition = (token: string, position: RemotePosition) => post(token, 'position', position);
+export const sendDemo = (token: string, scene: string, html: string) => post(token, 'demo', { scene, html });
 export const sendCommand = (token: string, command: RemoteCommand) => post(token, 'command', command);

@@ -168,8 +168,13 @@ catch up; they also rejoin by themselves if they page forward to where you are.
 
 This code is safe to show. It holds a second token, worked out from the pairing token by a
 one-way hash, that can only listen: it cannot move the slides, and the pairing token cannot be
-worked back from it. They see a "Live demo" placeholder in place of each demo, because every copy of a
-demo talks to the same server and would write into the chat on stage. The notes window shows
+worked back from it. They do not get a demo of their own: every copy of a demo talks to the same server and would
+write into the chat on stage, and their device has none of the keys the phones decrypt with.
+What they get is what your demo looks like. While a demo is on stage, the stage sends its
+markup whenever it changes, at most every 400 ms, and their screen draws it: messages, typing,
+the server inspector and where it is scrolled to. Nothing in it responds to them and their
+device never reaches the demo's API. An update measured 2 to 10 KB. Until the first one arrives
+they see a "Live demo" placeholder. The notes window shows
 how many people are following.
 
 ### Who can use the demos

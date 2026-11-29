@@ -29,6 +29,8 @@ interface Listener {
 interface Channel {
   /** The last position the stage reported, as JSON, for a phone that joins part-way through. */
   position: string | null;
+  /** The last picture of a live demo the stage sent, as JSON, for someone who joins during it. */
+  demo: string | null;
   /** The token that lets the audience listen to this channel. */
   follow: string;
   listeners: Set<Listener>;
@@ -43,6 +45,8 @@ interface Channel {
 const TOKEN = /^[A-Za-z0-9_-]{22,64}$/;
 const MAX_CHANNELS = 50;
 const MAX_LISTENERS = 6;
+/** The largest picture of a demo that will be passed on, in characters. A busy demo screen is about a tenth of this. */
+const MAX_DEMO = 600_000;
 /** A full room following along, with headroom. */
 const MAX_AUDIENCE = 1000;
 
@@ -140,7 +144,7 @@ export function createRemote({ onListener, isPresenter, onFinished }: RemoteOpti
       // Only a stage opens a channel, so a phone with a stale or guessed token gets nowhere.
       if (role !== 'stage') return c.json({ error: 'No stage is using this token' }, 404);
       if (channels.size >= MAX_CHANNELS) return c.json({ error: 'Too many remotes in use' }, 503);
-      channel = { position: null, follow: followToken(token), listeners: new Set(), presented: false, opened: ++opened, moved: 0 };
+      channel = { position: null, demo: null, follow: followToken(token), listeners: new Set(), presented: false, opened: ++opened, moved: 0 };
       channels.set(token, channel);
       followed.set(channel.follow, channel);
     }
@@ -151,7 +155,8 @@ export function createRemote({ onListener, isPresenter, onFinished }: RemoteOpti
       return c.json({ error: 'Too many devices on this token' }, 503);
     }
 
-    if (role === 'stage' && isPresenter?.(c)) joined.presented = true;
+    // A stage that asks to keep to itself (an audit's) is never the one the room is sent to.
+    if (role === 'stage' && c.req.query('solo') !== '1' && isPresenter?.(c)) joined.presented = true;
     const gone = onListener?.(c, role);
     c.header('X-Accel-Buffering', 'no');
     return streamSSE(c, async (stream) => {
@@ -173,6 +178,7 @@ export function createRemote({ onListener, isPresenter, onFinished }: RemoteOpti
       joined.listeners.add(listener);
       if (role === 'stage') listener.send('follow', JSON.stringify({ token: joined.follow }));
       if (joined.position) listener.send('position', joined.position);
+      if (role === 'audience' && joined.demo) listener.send('demo', joined.demo);
       presence(joined);
 
       try {
@@ -197,6 +203,20 @@ export function createRemote({ onListener, isPresenter, onFinished }: RemoteOpti
     if (before && (before.scene !== position.scene || before.step !== position.step)) channel.moved = ++opened;
     channel.position = JSON.stringify(position);
     broadcast(channel, 'position', channel.position, ['remote', 'audience']);
+    return c.json({ ok: true });
+  });
+
+  // What a live demo looks like on stage, for the audience to watch. It is markup to look at:
+  // nothing on a follower's screen is wired to the demo, and they never reach the demo's API.
+  remote.post('/:token/demo', async (c) => {
+    const channel = existing(c);
+    if (!channel) return c.json({ error: 'Unknown token' }, 404);
+    const body: unknown = await c.req.json().catch(() => null);
+    const { scene, html } = (body ?? {}) as { scene?: unknown; html?: unknown };
+    if (typeof scene !== 'string' || scene.length === 0 || scene.length > 64) return c.json({ error: 'demo needs { scene, html }' }, 400);
+    if (typeof html !== 'string' || html.length > MAX_DEMO) return c.json({ error: 'demo is too large' }, 413);
+    channel.demo = JSON.stringify({ scene, html });
+    broadcast(channel, 'demo', channel.demo, ['audience']);
     return c.json({ ok: true });
   });
 
