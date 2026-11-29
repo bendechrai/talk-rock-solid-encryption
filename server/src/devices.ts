@@ -76,6 +76,13 @@ function describe(userAgent: string): string {
   return `${browser} on ${system}`;
 }
 
+/**
+ * Browsers driven by a program say so. On a public address one of them loads the page within
+ * minutes of it going up (a screenshot service, a link preview, a scanner), and must not become
+ * the presenter by getting there first.
+ */
+const AUTOMATED = /headless|bot\b|crawl|spider|preview|lighthouse|puppeteer|playwright|phantom|prerender|screenshot|monitor/i;
+
 export class Devices {
   private saved: Saved;
   /** Devices met since this process started, by the hash of their id. */
@@ -184,7 +191,7 @@ export class Devices {
       }
       this.meet(c, hashed, kind);
       // The first browser to open the stage is the presenter's.
-      if (kind === 'stage' && !this.saved.claimed) {
+      if (kind === 'stage' && !this.saved.claimed && !AUTOMATED.test(c.req.header('user-agent') ?? '')) {
         this.saved.claimed = true;
         if (!this.saved.owners.includes(hashed)) this.saved.owners.push(hashed);
         this.persist();

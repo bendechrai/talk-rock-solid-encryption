@@ -150,3 +150,19 @@ test('devices: the deck opens to read when the presenter reaches the last slide,
   assert.equal((await guest.call('GET', '/api/device')).body?.browse, false);
   abort.abort();
 });
+
+test('devices: an automated browser that loads the stage first does not become the presenter', async () => {
+  const app = createApp(new Database());
+  const load = async (userAgent: string) => {
+    const response = await app.request('/api/device', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': userAgent },
+      body: JSON.stringify({ kind: 'stage' }),
+    });
+    return (await response.json()) as { owner: boolean };
+  };
+
+  assert.equal((await load('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 HeadlessChrome/130.0.0.0 Safari/537.36')).owner, false);
+  assert.equal((await load('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')).owner, false);
+  assert.equal((await load('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15')).owner, true);
+});
