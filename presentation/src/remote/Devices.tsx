@@ -58,7 +58,7 @@ export function Devices({ onClose }: { onClose: () => void }) {
       {!list ? <p>Asking the server...</p> : (
         <>
           <label className="remote-device everyone">
-            <span><strong>Everyone</strong><small>Open the demos to every screen, listed or not</small></span>
+            <span><strong>Everyone</strong><small>Open the demos to every screen, listed or not. Turns on by itself at the last slide, and off when you give the stage key.</small></span>
             <input type="checkbox" checked={list.open} onChange={(event) => setOpen(event.target.checked)} />
           </label>
           <label className="remote-device everyone">

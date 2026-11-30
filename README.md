@@ -183,7 +183,9 @@ Anyone who opens that address while your stage is open is taken to follow it, wh
 you have shown the code. With no stage open, a visitor waits on the title slide and can go no
 further. When your stage reaches the last slide the deck opens: from then on, a visitor with no
 stage to follow can page through all of it. "Slides open to read" in Screens shows this and
-turns it off again, which you will want after a rehearsal.
+turns it off again, which you will want after a rehearsal. The demos open to everyone at the
+same moment ("Everyone" in Screens), and close again the next time the stage key is given: by
+you with K or the `?stage-key=` link, or by an audit.
 
 Someone following can go back over anything you have covered, but not ahead of it. Going back
 stops them following, and a "Sync with Ben" button appears in the corner of their screen to

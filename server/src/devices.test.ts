@@ -200,3 +200,28 @@ test('devices: guesses at the stage key are cut off', async () => {
   // After that even the right key is turned away until the minute is up.
   assert.equal((await guesser.call('POST', '/api/device/claim', { key: 'correct horse battery' })).status, 429);
 });
+
+test('devices: the demos open to everyone when the talk ends, and close when the presenter next gives the key', async () => {
+  const app = createApp(new Database(), new Devices(undefined, 'correct horse battery'));
+  const me = browser(app);
+  const guest = browser(app);
+  await me.load('stage');
+  await guest.load('stage');
+  await me.call('POST', '/api/device/claim', { key: 'correct horse battery', takeover: true });
+  assert.equal((await guest.call('GET', '/api/users')).status, 403);
+
+  const token = 'abcdefghijklmnopqrstuv';
+  const abort = new AbortController();
+  await app.request(`/api/remote/${token}/events?role=stage`, { signal: abort.signal });
+  await me.call('POST', `/api/remote/${token}/position`, { scene: 'meta-thanks', step: 0, finished: true });
+  assert.equal((await guest.call('GET', '/api/users')).status, 200);
+  assert.equal((await guest.call('GET', '/api/device')).body?.demos, true);
+
+  // A wrong key closes nothing; the right one does, whoever already holds the stage.
+  await guest.call('POST', '/api/device/claim', { key: 'guess' });
+  assert.equal((await guest.call('GET', '/api/users')).status, 200);
+  await me.call('POST', '/api/device/claim', { key: 'correct horse battery' });
+  assert.equal((await guest.call('GET', '/api/users')).status, 403);
+  assert.equal((await me.call('GET', '/api/users')).status, 200);
+  abort.abort();
+});

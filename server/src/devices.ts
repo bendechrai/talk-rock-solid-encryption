@@ -33,7 +33,7 @@ interface Saved {
   owners: string[];
   /** Hashes of the devices the presenter has let into the demos. */
   allowed: string[];
-  /** True when the presenter has opened the demos to everyone. */
+  /** True when the demos are open to everyone: by the presenter's choice, or because a talk has ended. */
   open: boolean;
   /**
    * True once a browser has become the presenter's by being the first to open the stage. A
@@ -195,6 +195,14 @@ export class Devices {
     this.persist();
   }
 
+  /** The talk is over: visitors may read the deck and play with the demos, until the presenter next comes on. */
+  finish(): void {
+    if (this.saved.browse && this.saved.open) return;
+    this.saved.browse = true;
+    this.saved.open = true;
+    this.persist();
+  }
+
   routes(): Hono {
     const routes = new Hono();
 
@@ -226,7 +234,6 @@ export class Devices {
       return c.json(hashed ? this.status(hashed) : { id: null, owner: false, demos: this.mayDemo(null), browse: this.saved.browse });
     });
 
-    // Whoever holds the stage key makes this browser a presenter's device too.
     // Whoever gives the stage key makes this browser a presenter's device. With `takeover` it
     // becomes the only one: that is how the presenter takes the talk back from whatever else has it.
     routes.post('/claim', async (c) => {
@@ -243,6 +250,8 @@ export class Devices {
       }
       if (takeover === true) this.saved.owners = [hashed];
       else if (!this.saved.owners.includes(hashed)) this.saved.owners.push(hashed);
+      // The presenter coming on closes the demos that the end of the last talk opened to everyone.
+      this.saved.open = false;
       this.persist();
       return c.json(this.status(hashed));
     });
