@@ -69,10 +69,10 @@ function BioView() {
   return (
     <>
       <SceneTitle>Who is this clown?</SceneTitle>
-      <div className="opening-bio-head" id="bio-head" style={{ opacity: 0 }}>age</div>
+      <div className="opening-bio-head" id="bio-head">age</div>
       <ol className="opening-bio">
         {BIO.map((row, index) => (
-          <li key={row.age} id={`bio-${index}`} style={{ opacity: 0 }}>
+          <li key={row.age} id={`bio-${index}`}>
             <Icon name={row.art} size={96} tint={color.text} />
             <span className="opening-bio-age">{row.age}</span>
             {row.did}
@@ -93,28 +93,11 @@ function BioView() {
 const bio: Scene = {
   id: 'open-bio',
   title: 'Who is this clown?',
-  notes: 'Who am I? Who is this clown? Hi, my name is Ben.',
+  notes:
+    'Who am I? Who is this clown? Hi, my name is Ben. Coding since I was 12, breaking software since I was 15. I have loved security and privacy, and the adjacent things like civil liberties, for quite a long time. I have been running tech events, so I appreciate what it takes to put something like this together: thank the crew. And I set my hair on fire at a tech festival when I was 40, so do not trust everything I say. To contact me, I am on LinkedIn or Twitter: bendechrai.',
   View: BioView,
-  steps: [
-    { notes: 'I have been coding since I was 12.', build: (tl) => { show(tl, '#bio-head, #bio-0'); } },
-    { notes: 'Breaking software since I was 15.', build: (tl) => { show(tl, '#bio-1'); } },
-    {
-      notes: 'I have loved security and privacy, and the adjacent things like civil liberties, for quite a long time.',
-      build: (tl) => { show(tl, '#bio-2'); },
-    },
-    {
-      notes: 'I have been running tech events, so I appreciate what it takes to put something like this together. Thank the crew.',
-      build: (tl) => { show(tl, '#bio-3'); },
-    },
-    {
-      notes: 'I successfully set my hair on fire at a tech festival when I was 40. So do not trust everything I say.',
-      build: (tl) => { show(tl, '#bio-4'); },
-    },
-    {
-      notes: 'To contact me, I am on LinkedIn or Twitter: bendechrai.',
-      build: (tl) => { pulse(tl, '#bio-handle'); },
-    },
-  ],
+  // Everything is on the slide from the start: the introduction is one breath, not six clicks.
+  steps: [],
 };
 
 // ---------------------------------------------------------------------------------------------

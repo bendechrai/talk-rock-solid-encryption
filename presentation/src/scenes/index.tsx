@@ -90,8 +90,7 @@ const opening = [
   pick('open-certain'),
   pick('open-why'),
   retell('open-bio', {
-    0: 'That is why this matters. Before we get into how: who am I to tell you? Who is this clown? Hi, my name is Ben.',
-    6: 'To contact me, I am on LinkedIn or Twitter: bendechrai. Right, into it.',
+    0: 'That is why this matters. Before we get into how: who am I to tell you? Who is this clown? Hi, my name is Ben. Coding since I was 12, breaking software since I was 15. I have loved security and privacy, and the adjacent things like civil liberties, for quite a long time. I have been running tech events, so I appreciate what it takes to put something like this together: thank the crew. And I set my hair on fire at a tech festival when I was 40, so do not trust everything I say. To contact me, I am on LinkedIn or Twitter: bendechrai. Right, into it.',
   }),
   whoIsEve,
 ];
