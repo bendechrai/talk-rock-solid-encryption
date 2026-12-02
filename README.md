@@ -176,7 +176,8 @@ clicker in your pocket in case.
 Press A on the stage, or "Show audience code" in the notes window or on the phone, and the stage shows a
 large QR code. Whoever scans it gets the talk on their own screen, moving in step with the
 stage. The code goes away at your next click, so the natural place for it is the title slide
-while people settle, or the last slide.
+while people settle, or the last slide. On the title slide it takes the right half of the stage,
+in place of the drawing, and the title stays up; on any other slide it covers the slide.
 
 Under the code is the talk's own address to type, for anyone on a laptop or without a camera.
 Anyone who opens that address while your stage is open is taken to follow it, whether or not

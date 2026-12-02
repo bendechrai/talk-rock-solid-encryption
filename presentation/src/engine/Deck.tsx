@@ -326,6 +326,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
         <div className="scene" key={scene.id}>
           <scene.View />
         </div>
+        {audienceCode && remote.follow && position.scene === 0 && <AudienceCode follow={remote.follow} beside />}
         <div className="progress" aria-hidden="true">
           {position.scene + 1}/{scenes.length} · {position.step}/{scene.steps.length}
         </div>
@@ -337,7 +338,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
           <button type="button" onClick={() => setNotesBlocked(false)}>Dismiss</button>
         </aside>
       )}
-      {audienceCode && remote.follow && <AudienceCode follow={remote.follow} />}
+      {audienceCode && remote.follow && position.scene !== 0 && <AudienceCode follow={remote.follow} />}
       {waiting && <p className="sync-prompt waiting">The talk has not started yet</p>}
       {follow !== undefined && !synced && (
         <button type="button" className="sync-prompt" onClick={() => { if (stageAt.current) moveTo(stageAt.current); }}>

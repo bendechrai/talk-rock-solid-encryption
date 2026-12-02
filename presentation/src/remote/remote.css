@@ -141,6 +141,24 @@
   background: rgba(5, 8, 15, 0.96);
 }
 .audience-code .pairing-code { width: 62vmin; }
+/* On the title slide the code sits inside the stage, over the drawing on the right, so the
+   title stays up while people come in. Sizes here are stage pixels, as in a scene. */
+.audience-code.beside {
+  position: absolute;
+  inset: 0 0 0 960px;
+  flex-direction: column;
+  gap: 36px;
+  padding: 60px;
+  background: var(--ground);
+  text-align: center;
+}
+.audience-code.beside .pairing-code { width: 560px; }
+.audience-code.beside .audience-code-text { max-width: none; }
+.audience-code.beside .audience-code-text h2 { margin: 0; font-size: 84px; }
+.audience-code.beside .audience-code-text p { font-size: 44px; }
+.audience-code.beside .audience-code-text .audience-code-typed { margin-top: 20px; }
+.audience-code.beside .audience-code-typed b { margin-top: 8px; font-size: 52px; }
+.audience-code.beside .audience-code-text .audience-code-warning { margin-top: 20px; font-size: 40px; }
 .audience-code-text { max-width: 68vmin; }
 .audience-code-text .audience-code-typed { margin-top: 4vmin; color: var(--text); }
 .audience-code-typed b { display: block; margin-top: 0.6vmin; font-family: var(--mono); font-size: 3.9vmin; font-weight: 700; color: var(--cipher); overflow-wrap: anywhere; }
