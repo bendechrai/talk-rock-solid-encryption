@@ -738,7 +738,9 @@ function SumParts({ sum }: { sum: Sum }) {
       {secret && (
         <rect id={`${sum.id}-ring`} x={at.result.x - 68} y={at.result.y - 86} width="136" height="112" rx="26" fill="none" stroke={SHARED} strokeWidth="7" opacity="0" />
       )}
-      <Num id={`${sum.id}-result`} {...at.result} text={sum.result} tint={secret ? SHARED : color.paper} />
+      {/* White while it is only a result; the shared colours arrive with the ring around it. */}
+      <Num id={`${sum.id}-result`} {...at.result} text={sum.result} />
+      {secret && <Num id={`${sum.id}-secret`} {...at.result} text={sum.result} tint={SHARED} />}
     </>
   );
 }
@@ -874,9 +876,10 @@ const diffieHellman: Scene = {
     {
       notes: 'We can use that as a shared key. They each derived the same secret, and it was never said out loud.',
       build: (tl) => {
-        show(tl, '#a2-ring, #b2-ring');
-        pulse(tl, '#a2-result', '<');
-        pulse(tl, '#b2-result', '<');
+        show(tl, '#a2-ring, #b2-ring, #a2-secret, #b2-secret');
+        hide(tl, '#a2-result, #b2-result', '<');
+        pulse(tl, '#a2-result, #a2-secret', '<');
+        pulse(tl, '#b2-result, #b2-secret', '<');
         show(tl, '#banner-secret', '>');
       },
     },
