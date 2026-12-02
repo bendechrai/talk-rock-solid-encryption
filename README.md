@@ -312,7 +312,7 @@ Each file in `presentation/src/scenes/` is one part of the talk:
 
 | File | Scenes | Covers |
 | --- | --- | --- |
-| `opening.tsx` | `open-*` | Title, bio, why encryption matters, the plaintext chat app, encryption on the server, recap |
+| `opening.tsx` | `open-*` | Title, why encryption matters, bio, the plaintext chat app, encryption on the server, recap |
 | `endToEnd.tsx` | `e2e` | Key pairs, exchanging public keys through the server, one message end to end |
 | `multiRecipient.tsx` | `multi-*` | A third person, one sealed copy per member, what a stolen key exposes |
 | `ephemeral.tsx` | `eph-*` | A key pair per conversation, and re-encrypting history for a new member |

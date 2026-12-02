@@ -84,7 +84,17 @@ function retell(id: string, notes: Record<number, string>): Scene {
 
 // ---- Scenes both cuts tell the same way ----
 
-const opening = [pick('open-title'), pick('open-bio'), pick('open-certain'), pick('open-why'), whoIsEve];
+// Straight into why it matters, then a quick introduction, then the content.
+const opening = [
+  pick('open-title'),
+  pick('open-certain'),
+  pick('open-why'),
+  retell('open-bio', {
+    0: 'That is why this matters. Before we get into how: who am I to tell you? Who is this clown? Hi, my name is Ben.',
+    6: 'To contact me, I am on LinkedIn or Twitter: bendechrai. Right, into it.',
+  }),
+  whoIsEve,
+];
 
 const plainChat = [
   retell('open-chat-title', {
