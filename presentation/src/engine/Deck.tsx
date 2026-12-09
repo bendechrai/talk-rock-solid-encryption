@@ -12,6 +12,7 @@ import { AudienceCode } from '../remote/AudienceCode.tsx';
 import { showDemo, useDemoBroadcast } from '../remote/demoMirror.ts';
 import { listen, remoteUrl, type RemoteCommand, type RemotePosition } from '../remote/link.ts';
 import { useStageRemote } from '../remote/useStageRemote.ts';
+import { Outline } from './Outline.tsx';
 import { Stage } from './Stage.tsx';
 import type { Position, Scene } from './types.ts';
 
@@ -80,6 +81,10 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
   /** Set when the browser refused to open the notes window, to offer it as a link instead. */
   const [notesBlocked, setNotesBlocked] = useState(false);
   const [audienceCode, setAudienceCode] = useState(false);
+  // The outline of every scene is for the presenter, and for anyone reading the deck after a talk;
+  // not for someone following live, who goes where the stage goes.
+  const canOutline = !fixed && (!copy || visitor === 'browsing');
+  const [outline, setOutline] = useState(false);
 
   // Someone following goes where the stage goes, may go back over what has been covered, and
   // may not go past it. Going back stops them following until they ask to catch up.
@@ -278,6 +283,8 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
         // Many clickers have a "blank screen" button that sends B or a full stop.
         case 'b': case 'B': case '.': if (typing) return; setBlank((value) => !value); break;
         case 's': case 'S': if (typing || copy) return; openNotes(); break;
+        // While the outline is open it has the keyboard; see Outline.tsx.
+        case 'o': case 'O': case 'Escape': if (typing || !canOutline) return; setOutline(true); break;
         case 'a': case 'A': if (typing || copy) return; pair(); setAudienceCode((value) => !value); break;
         case 'f': case 'F':
           if (typing) return;
@@ -290,7 +297,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scenes, next, previous, moveTo, pair, openNotes, copy, fixed]);
+  }, [scenes, next, previous, moveTo, pair, openNotes, copy, fixed, canOutline]);
 
   // On a touch screen with no keyboard, a tap on the right two thirds advances and a tap on the
   // left third goes back. Mice are left alone: the demos are full of things to click.
@@ -344,6 +351,19 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
         <button type="button" className="sync-prompt" onClick={() => { if (stageAt.current) moveTo(stageAt.current); }}>
           Sync with Ben
         </button>
+      )}
+      {visitor === 'browsing' && !outline && (
+        <button type="button" className="sync-prompt outline-open" onClick={() => setOutline(true)}>Outline</button>
+      )}
+      {outline && canOutline && (
+        <Outline
+          scenes={scenes}
+          current={position}
+          onPick={(place) => moveTo(place)}
+          onClose={() => setOutline(false)}
+          live={(s) => s.id.startsWith('demo-')}
+          label={talk ? `${talk}-minute talk` : undefined}
+        />
       )}
       {blank && <div className="blank" />}
     </>

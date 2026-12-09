@@ -121,6 +121,7 @@ The diagram scenes work without the backend; the demos need it.
 | B or . | Blank the screen |
 | F | Full screen |
 | S | Open the presenter's notes window |
+| O or Esc | Outline: every scene at once, to find your place and jump to it (see below) |
 | A | Show the room the code for following along on their own screens |
 | K | Give the stage key, to present from this browser |
 
@@ -133,6 +134,20 @@ third for back. Taps on a demo's buttons and fields do their own job and do not 
 Pressing next while a step is still animating finishes that step immediately and plays the one
 after. Going back never animates. The address bar always holds the current scene and step, so
 reloading the page returns to exactly where you were.
+
+### The outline
+
+Press O (or Esc) on the stage, or "Outline" in the notes window, for a grid of every scene in the
+cut being given, each drawn as it looks after its last step. Your place is ringed in green. Click
+a scene, or move with the arrow keys, to list its steps and notes beside the grid; Page Up and
+Page Down (a clicker) walk through those steps and the thumbnail follows. Enter, or a second
+click, goes there; Esc or O closes without moving. The live demos are shown as cards, so opening
+the outline never starts one. From the notes window, the stage is sent to the place you pick.
+
+The room sees the outline if you open it on the stage, as with reveal.js's overview. Someone
+following along never gets it; someone reading the deck after the talk does, with an Outline
+button for touch screens. How it is built, and how to reuse it in another deck:
+`docs/outline-mode.md`.
 
 ### The notes window and the presenter remote
 
