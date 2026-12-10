@@ -1,0 +1,8 @@
+# Netlify only builds deploy previews of pull requests here; the talk itself runs on Railway
+# (see the README). A preview is the built deck alone, without the Whisper server behind /api.
+[build]
+  command = "npm run build"
+  publish = "presentation/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
