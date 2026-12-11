@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Deck } from '../engine/Deck.tsx';
+import { Outline } from '../engine/Outline.tsx';
 import { listen, onlyLocal, sendCommand, type Presence, type RemotePosition } from './link.ts';
 import { QrCode } from './QrCode.tsx';
 import { DEFAULT_TALK, isTalk, talks } from '../scenes/index.tsx';
@@ -84,6 +85,8 @@ export function Remote({ token }: { token: string }) {
   const [connected, setConnected] = useState(false);
   const [pairing, setPairing] = useState(false);
   const [listing, setListing] = useState(false);
+  /** Showing the outline of every scene, to send the stage to any of them. */
+  const [outlining, setOutlining] = useState(false);
   const device = useDevice();
   /** Showing the slide itself, filling the window, in place of the notes. */
   const [maximised, setMaximised] = useState(false);
@@ -150,6 +153,8 @@ export function Remote({ token }: { token: string }) {
         case 'PageDown': case 'ArrowRight': start(); sendCommand(token, { action: 'next' }); break;
         case 'PageUp': case 'ArrowLeft': case 'Backspace': sendCommand(token, { action: 'previous' }); break;
         case ' ': case 'Enter': if (onButton) return; start(); sendCommand(token, { action: 'next' }); break;
+        // While the outline is open it has the keyboard; see engine/Outline.tsx.
+        case 'o': case 'O': setOutlining(true); break;
         default: return;
       }
       event.preventDefault();
@@ -201,6 +206,7 @@ export function Remote({ token }: { token: string }) {
       <div className="remote-progress" aria-hidden="true"><div style={{ width: `${done * 100}%` }} /></div>
       <div className="remote-tools">
         <button type="button" disabled={!scene} onClick={() => maximise(true)}>Maximise slide</button>
+        <button type="button" onClick={() => setOutlining(true)}>Outline (O)</button>
         <button type="button" onClick={() => setPairing(true)}>Pair a phone</button>
         {device.owner && <button type="button" onClick={() => setListing(true)}>Screens</button>}
         <button
@@ -269,6 +275,17 @@ export function Remote({ token }: { token: string }) {
         </button>
       </footer>
 
+      {outlining && (
+        <Outline
+          scenes={shown}
+          current={{ scene: Math.max(index, 0), step: index === -1 ? 0 : step }}
+          // The stage is sent there; this window follows when the stage says where it is.
+          onPick={(place) => { if (live) sendCommand(token, { action: 'goto', scene: shown[place.scene].id, step: place.step }); }}
+          onClose={() => setOutlining(false)}
+          live={(s) => s.id.startsWith('demo-')}
+          label={`${talk}-minute talk`}
+        />
+      )}
       {listing && <Devices onClose={() => setListing(false)} />}
       {pairing && (
         <aside className="remote-pairing">

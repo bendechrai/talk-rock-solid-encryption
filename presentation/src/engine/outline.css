@@ -1,0 +1,155 @@
+/*
+ * Outline mode (engine/Outline.tsx). Window pixels, not stage pixels: it is a tool for the
+ * presenter, drawn over the stage. Colours fall back to this deck's palette when the page has
+ * none of its own.
+ */
+.outline {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground, #0b1220);
+  color: var(--text, #e8eef9);
+  font-size: 16px;
+}
+
+.outline-header {
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line, #1e2a44);
+}
+.outline-header h2 { margin: 0; font-size: 22px; }
+.outline-header span { color: var(--muted, #93a1ba); }
+.outline-header .outline-keys { margin-left: auto; font-size: 14px; }
+.outline-header button {
+  padding: 6px 14px;
+  border: 1px solid var(--line, #1e2a44);
+  border-radius: 8px;
+  background: none;
+  color: var(--text, #e8eef9);
+  font: inherit;
+  cursor: pointer;
+}
+
+.outline-body { flex: 1; display: flex; min-height: 0; }
+
+.outline-grid {
+  flex: 1;
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.outline-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.outline-tile:hover { background: var(--panel, #121b2e); }
+.outline-tile.picked { border-color: var(--text, #e8eef9); background: var(--panel, #121b2e); }
+.outline-tile.now .outline-thumb-box { outline: 4px solid var(--cipher, #4ade80); outline-offset: 2px; }
+.outline-tile:focus-visible { outline: 2px dashed var(--muted, #93a1ba); outline-offset: 2px; }
+
+.outline-thumb-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--line, #1e2a44);
+  background: var(--ground, #0b1220);
+}
+.outline-thumb-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: var(--ground, #0b1220);
+  pointer-events: none;
+}
+/* A thumbnail is a still: no drifting routes or fade-ins. */
+.outline-thumb-frame, .outline-thumb-frame * { animation: none !important; }
+
+.outline-thumb-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: var(--muted, #93a1ba);
+  font-size: 18px;
+  text-align: center;
+}
+
+.outline-tile-title { display: flex; gap: 8px; font-weight: 700; }
+.outline-tile-number { color: var(--muted, #93a1ba); font-family: var(--mono, ui-monospace, monospace); font-weight: 500; margin-right: 8px; }
+.outline-tile-meta { color: var(--muted, #93a1ba); font-size: 14px; }
+.outline-tile-meta em { font-style: normal; color: var(--cipher, #4ade80); }
+
+.outline-steps {
+  width: 400px;
+  flex: none;
+  padding: 24px;
+  border-left: 1px solid var(--line, #1e2a44);
+  overflow-y: auto;
+}
+.outline-steps h3 { margin: 0 0 16px; font-size: 18px; }
+.outline-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.outline-step {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.outline-step:hover { background: var(--panel, #121b2e); }
+.outline-step.picked { border-color: var(--text, #e8eef9); background: var(--panel, #121b2e); }
+.outline-step.now .outline-step-number { color: var(--cipher, #4ade80); }
+.outline-step-number {
+  flex: none;
+  width: 40px;
+  color: var(--muted, #93a1ba);
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.outline-section {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line, #1e2a44);
+  font-size: 18px;
+}
+.outline-section:first-child { margin-top: 0; }
+.outline-section span { color: var(--muted, #93a1ba); font-size: 14px; font-weight: 500; }
+
+.outline-live { color: var(--cipher, #4ade80); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* A phone in the notes window: the steps go under the grid. */
+@media (max-width: 800px) {
+  .outline-header .outline-keys { display: none; }
+  .outline-body { flex-direction: column; }
+  .outline-grid { padding: 12px; }
+  .outline-steps { width: auto; max-height: 40%; border-left: none; border-top: 1px solid var(--line, #1e2a44); padding: 12px; }
+}
