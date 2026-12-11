@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Scene } from '../engine/types.ts';
+import type { Scene } from './types.ts';
 
 /** A full-screen title that opens a section of the talk. Wrap the words to emphasise in <em>. */
 export function sectionTitle(id: string, title: string, heading: ReactNode, notes?: string): Scene {

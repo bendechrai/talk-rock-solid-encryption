@@ -1,0 +1,68 @@
+/* The speaker view's board, on a laptop-sized notes window. A phone keeps the stacked view. */
+
+.speaker-board { position: relative; z-index: 0; flex: 1; min-height: 0; margin: 12px 16px; }
+
+.speaker-widget {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  overflow: hidden;
+  /* Boxes may overlap; the one on top hides what is under it. */
+  background: var(--ground);
+}
+
+/* A slide fills its box and is letterboxed inside it. */
+.speaker-widget .remote-slide { position: relative; flex: 1; min-height: 0; aspect-ratio: auto; }
+
+/* Text boxes size their words to the box, so a tall narrow notes column still reads well. */
+.speaker-notes, .speaker-upcoming { container-type: size; overflow-y: auto; }
+.speaker-notes .remote-notes { padding: 4px 8px; }
+.speaker-notes .remote-note { font-size: clamp(16px, min(7.5cqi, 9cqb), 40px); }
+.speaker-upcoming { color: var(--muted); padding: 4px 8px; }
+.speaker-upcoming h2,
+.speaker-next h2 { margin: 0 0 6px; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.speaker-upcoming p { margin: 0; font-size: clamp(14px, min(6cqi, 9cqb), 24px); }
+.speaker-next .remote-slide { pointer-events: none; }
+
+/* Editing: every box shows its outline, a title to drag it by, and handles on every edge and corner. */
+.speaker-board.editing .speaker-widget { outline: 1px dashed var(--muted); outline-offset: -1px; }
+.speaker-edit { position: absolute; inset: 0; z-index: 5; background: rgb(5 8 15 / 0.35); }
+.speaker-grip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--panel-raised);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 15px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+.speaker-grip:focus-visible { outline: 2px solid var(--cipher); outline-offset: -2px; }
+.speaker-size { color: var(--muted); font-family: var(--mono); font-size: 13px; }
+.speaker-hide { margin-left: auto; padding: 2px 10px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.speaker-handle { position: absolute; touch-action: none; }
+.speaker-handle-n, .speaker-handle-s { left: 12px; right: 12px; height: 10px; cursor: ns-resize; }
+.speaker-handle-e, .speaker-handle-w { top: 12px; bottom: 12px; width: 10px; cursor: ew-resize; }
+.speaker-handle-n { top: -2px; }
+.speaker-handle-s { bottom: -2px; }
+.speaker-handle-e { right: -2px; }
+.speaker-handle-w { left: -2px; }
+.speaker-handle-ne, .speaker-handle-nw, .speaker-handle-se, .speaker-handle-sw { width: 18px; height: 18px; }
+.speaker-handle-ne { top: -2px; right: -2px; cursor: nesw-resize; }
+.speaker-handle-sw { bottom: -2px; left: -2px; cursor: nesw-resize; }
+.speaker-handle-nw { top: -2px; left: -2px; cursor: nwse-resize; }
+.speaker-handle-se { bottom: -2px; right: -2px; cursor: nwse-resize; border-right: 3px solid var(--muted); border-bottom: 3px solid var(--muted); }
+
+/* The strip that brings back hidden boxes and offers the presets. */
+.speaker-editbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px 0; color: var(--muted); font-size: 15px; }
+.speaker-editbar button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-raised); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }

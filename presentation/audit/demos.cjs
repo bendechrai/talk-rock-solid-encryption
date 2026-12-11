@@ -9,7 +9,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { BASE, openDeck, goTo, smallText } = require('./lib.cjs');
+const { BASE, openDeck, goTo, smallText } = require('../../engine/audit/lib.cjs');
 
 const shots = process.argv[2];
 let failures = 0;

@@ -1,0 +1,122 @@
+/* What every talk's stage needs, whatever it looks like. A talk's own styles.css comes after this
+   and sets the look: the colours below are only defaults. */
+
+:root {
+  --backdrop: #05080f;
+  --ground: #0b1220;
+  --panel: #121b2e;
+  --panel-raised: #18233c;
+  --line: #1e2a44;
+  --text: #e8eef9;
+  --muted: #93a1ba;
+  --cipher: #4ade80;
+  --ink: #0b1220;
+  --mono: ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; background: var(--backdrop); }
+
+body {
+  font-family: system-ui, sans-serif;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.viewport { position: fixed; inset: 0; overflow: hidden; background: var(--backdrop); }
+
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  background: var(--ground);
+  overflow: hidden;
+}
+
+.scene, .layer { position: absolute; inset: 0; }
+.scene { animation: scene-in 0.35s ease-out; }
+@keyframes scene-in { from { opacity: 0; } }
+
+.section-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 200px;
+  margin: 0;
+  text-align: center;
+  font-size: 104px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.section-title em { font-style: normal; color: var(--cipher); }
+
+.progress {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  font-family: var(--mono);
+  font-size: 16px;
+  color: #33415f;
+}
+
+.notes-blocked {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(18, 27, 46, 0.96);
+  font-size: 18px;
+}
+.notes-blocked a { color: var(--text); font-weight: 700; }
+.notes-blocked button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+
+.blank { position: fixed; inset: 0; background: #000; z-index: 20; }
+
+/* For someone following who has gone back over a slide: the way to catch up. Quiet until wanted. */
+.sync-prompt {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 25;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.sync-prompt.waiting { margin: 0; color: var(--muted); cursor: default; }
+button.sync-prompt:hover, button.sync-prompt:focus-visible { opacity: 1; border-color: var(--cipher); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene { animation: none; }
+}
+
+/* What the presenter's demo looks like, on a follower's screen: to watch, not to use. */
+.demo-mirror { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+.mirror-frame { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+
+/* Shown to someone following along, in place of a live demo, until a picture arrives. */
+.watch-demo {
+  position: absolute;
+  left: 80px;
+  top: 220px;
+  margin: 0;
+  font-size: 60px;
+  color: var(--muted);
+}

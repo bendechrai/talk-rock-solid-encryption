@@ -1,5 +1,5 @@
 import { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { STAGE } from '../theme.ts';
+import { STAGE } from './stage.ts';
 
 /**
  * A fixed 1920x1080 canvas, scaled to fit and letterboxed. It fills the window unless the page

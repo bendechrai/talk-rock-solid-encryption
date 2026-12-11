@@ -17,8 +17,8 @@
 import { Hono } from 'hono';
 import { decryptSymmetric, encryptSymmetric, isSymmetricBox, type StoredMessage } from '@whisper/shared';
 import type { Database } from './db.ts';
-import { Devices } from './devices.ts';
-import { createRemote } from './remote.ts';
+import { Devices } from '@talk/engine/server';
+import { createRemote } from '@talk/engine/server';
 
 /** In a real system this would at least live in an environment variable. It would still be one key for everything. */
 export const SERVER_KEY = 'super-secret-encryption-key';

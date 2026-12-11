@@ -16,6 +16,8 @@ services:
       # Host names Vite should answer to besides localhost, comma-separated (or "all").
       VITE_ALLOWED_HOSTS: "${VITE_ALLOWED_HOSTS:-}"
     volumes:
+      - ./engine/src:/app/engine/src:ro
+      - ./engine/server:/app/engine/server:ro
       - ./shared/src:/app/shared/src:ro
       - ./server/src:/app/server/src:ro
       - ./presentation/src:/app/presentation/src:ro

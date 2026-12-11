@@ -1,8 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import { SceneTitle } from '../art/html.tsx';
-import type { Scene } from '../engine/types.ts';
-import { useDemoPicture } from '../remote/demoMirror.ts';
-import '../demo/demo.css';
+import type { Scene } from './types.ts';
+import { useDemoPicture } from './remote/demoMirror.ts';
 
 /**
  * A demo as someone following sees it: what is on the presenter's screen, to look at and not to
@@ -22,7 +20,7 @@ function WatchView({ id }: { id: string }) {
   if (picture === undefined) {
     return (
       <>
-        <SceneTitle>Live demo</SceneTitle>
+        <h1 className="scene-title">Live demo</h1>
         <p className="watch-demo">This one is happening on the big screen.</p>
       </>
     );

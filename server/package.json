@@ -11,9 +11,12 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.0",
+    "@talk/engine": "*",
     "@whisper/shared": "*",
     "hono": "^4.13.0",
     "tsx": "^4.19.0"
   },
-  "devDependencies": { "@types/node": "^22.0.0" }
+  "devDependencies": {
+    "@types/node": "^22.0.0"
+  }
 }

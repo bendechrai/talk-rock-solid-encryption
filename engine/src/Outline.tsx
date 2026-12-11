@@ -7,6 +7,7 @@
  */
 import gsap from 'gsap';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { STAGE } from './stage.ts';
 import type { Position, Scene } from './types.ts';
 import './outline.css';
 
@@ -41,7 +42,7 @@ export interface OutlineProps {
   stage?: { width: number; height: number };
 }
 
-const STAGE_SIZE = { width: 1920, height: 1080 };
+const STAGE_SIZE = STAGE;
 
 /** The first line of a step's notes, short enough for a list. */
 function gist(notes: string | undefined): string {
