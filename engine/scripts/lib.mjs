@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
 export const MANIFEST = '.engine.json';
-const SKIP = new Set(['node_modules', 'dist', MANIFEST]);
+// The engine repo's own git and ignore files stay behind when it is copied into a talk.
+const SKIP = new Set(['node_modules', 'dist', '.git', '.gitignore', MANIFEST]);
 
 /** Every file under `dir` the engine ships, as paths relative to it, in a stable order. */
 export function files(dir) {
