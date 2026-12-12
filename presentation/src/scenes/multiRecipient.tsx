@@ -12,11 +12,11 @@ import {
   type ActorProps,
 } from '../art/index.tsx';
 import { CodeCard, SceneTitle } from '../art/html.tsx';
-import { Svg } from '../engine/Stage.tsx';
-import { fly, hide, moveTo, pop, pulse, show, swap, type Point } from '../engine/motion.ts';
-import type { Scene, Timeline } from '../engine/types.ts';
+import { Svg } from '@talk/engine';
+import { fly, hide, moveTo, pop, pulse, show, swap, type Point } from '@talk/engine';
+import type { Scene, Timeline } from '@talk/engine';
 import { cast, color, conversation, type, type Who } from '../theme.ts';
-import { sectionTitle } from './sectionTitle.tsx';
+import { sectionTitle } from '@talk/engine';
 
 type Member = 'alice' | 'bob' | 'charlie';
 const MEMBERS: Member[] = ['alice', 'bob', 'charlie'];

@@ -8,12 +8,13 @@
 import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AudienceCode } from '../remote/AudienceCode.tsx';
-import { showDemo, useDemoBroadcast } from '../remote/demoMirror.ts';
-import { listen, remoteUrl, type RemoteCommand, type RemotePosition } from '../remote/link.ts';
-import { useStageRemote } from '../remote/useStageRemote.ts';
-import { Outline } from './Outline.tsx';
+import { AudienceCode } from './remote/AudienceCode.tsx';
+import { showDemo, useDemoBroadcast } from './remote/demoMirror.ts';
+import { listen, remoteUrl, type RemoteCommand, type RemotePosition } from './remote/link.ts';
+import { useStageRemote } from './remote/useStageRemote.ts';
+import { Outline, type OutlineSection } from './Outline.tsx';
 import { Stage } from './Stage.tsx';
+import { cutLabel, useTalk } from './config.ts';
 import type { Position, Scene } from './types.ts';
 
 gsap.registerPlugin(MotionPathPlugin);
@@ -56,8 +57,10 @@ function isControl(target: EventTarget | null): boolean {
  * presenter's notes window: it shows the place it is given and never moves by itself, so every key
  * and click belongs to whatever is on the slide.
  */
-export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirror, still = false }: {
+export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, follow, mirror, still = false }: {
   scenes: Scene[]; follow?: string; mirror?: RemotePosition | null;
+  /** How the outline groups this cut's scenes. */
+  sections?: OutlineSection[];
   /** The presenter's own stage: connect straight away, so the room can follow from the first slide. */
   live?: boolean;
   /**
@@ -72,6 +75,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
   /** With `mirror`: jump to each place instead of playing the step that leads to it. */
   still?: boolean;
 }) {
+  const config = useTalk();
   const waiting = visitor === 'waiting';
   const copy = follow !== undefined || mirror !== undefined || visitor !== undefined;
   const fixed = mirror !== undefined;
@@ -349,7 +353,7 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
       {waiting && <p className="sync-prompt waiting">The talk has not started yet</p>}
       {follow !== undefined && !synced && (
         <button type="button" className="sync-prompt" onClick={() => { if (stageAt.current) moveTo(stageAt.current); }}>
-          Sync with Ben
+          Sync with {config.speaker}
         </button>
       )}
       {visitor === 'browsing' && !outline && (
@@ -362,7 +366,8 @@ export function Deck({ scenes, talk, onTalk, live = false, visitor, follow, mirr
           onPick={(place) => moveTo(place)}
           onClose={() => setOutline(false)}
           live={(s) => s.id.startsWith('demo-')}
-          label={talk ? `${talk}-minute talk` : undefined}
+          sections={sections}
+          label={talk ? cutLabel(config, talk) : undefined}
         />
       )}
       {blank && <div className="blank" />}

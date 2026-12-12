@@ -1,9 +1,9 @@
-import type { Scene } from '../engine/types.ts';
+import type { Scene } from '@talk/engine';
 import { cast } from '../theme.ts';
 import { Inspector, ResetButton } from './Inspector.tsx';
 import { Badge, Phone } from './Phone.tsx';
 import type { Protocol } from './protocols.ts';
-import { Scope, useShared } from './shared.ts';
+import { Scope, useShared } from '@talk/engine';
 import './demo.css';
 
 function Demo({ id, heading, protocol }: { id: string; heading: string; protocol: Protocol }) {

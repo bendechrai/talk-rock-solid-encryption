@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { Database } from './db.ts';
-import { Devices } from './devices.ts';
+import { Devices } from '@talk/engine/server';
 
 const port = Number(process.env.PORT ?? 4000);
 const dataFile = process.env.WHISPER_DB ?? fileURLToPath(new URL('../data/db.json', import.meta.url));

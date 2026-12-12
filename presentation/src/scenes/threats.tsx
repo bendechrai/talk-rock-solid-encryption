@@ -6,9 +6,9 @@
 import type { ReactNode } from 'react';
 import { Character, CipherChip, Flow, Label, Laptop, PlainChip, PrivateKey, PublicKey, ScreenMessage, Server } from '../art/index.tsx';
 import { SceneTitle } from '../art/html.tsx';
-import { Svg } from '../engine/Stage.tsx';
-import { fly, hide, pop, pulse, show } from '../engine/motion.ts';
-import type { Scene, Timeline } from '../engine/types.ts';
+import { Svg } from '@talk/engine';
+import { fly, hide, pop, pulse, show } from '@talk/engine';
+import type { Scene, Timeline } from '@talk/engine';
 import { cast, color, type } from '../theme.ts';
 import './threats.css';
 
