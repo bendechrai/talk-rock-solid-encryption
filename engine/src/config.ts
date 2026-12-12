@@ -52,3 +52,16 @@ export function scenesById(talk: Pick<TalkConfig, 'cuts' | 'defaultCut'>): Map<s
   for (const cut of order) for (const scene of talk.cuts[cut] ?? []) if (!library.has(scene.id)) library.set(scene.id, scene);
   return library;
 }
+
+/**
+ * The scenes named by `ids`, in that order, from a talk's library. A name that is not there stops
+ * the talk from loading, with the names that are, so a typo shows at once.
+ */
+export function pickScenes(talk: Pick<TalkConfig, 'cuts' | 'defaultCut'> & { title?: string }, ids: string[]): Scene[] {
+  const library = scenesById(talk);
+  const missing = ids.filter((id) => !library.has(id));
+  if (missing.length) {
+    throw new Error(`${talk.title ?? 'That talk'} has no scene ${missing.join(', ')}. It has: ${[...library.keys()].join(', ')}`);
+  }
+  return ids.map((id) => library.get(id)!);
+}

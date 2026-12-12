@@ -7,7 +7,7 @@
 import './base.css';
 
 export { mountTalk } from './mount.tsx';
-export { cutLabel, isCut, scenesById, useTalk, type TalkConfig } from './config.ts';
+export { cutLabel, isCut, pickScenes, scenesById, useTalk, type TalkConfig } from './config.ts';
 
 // Scenes and steps.
 export type { Position, Scene, Step, Timeline } from './types.ts';
