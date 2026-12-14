@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createApp } from './app.ts';
 import { Database } from './db.ts';
-import { Devices } from './devices.ts';
+import { Devices } from '@talk/engine/server';
 
 /** A browser: it keeps the cookie it is given and sends it back. */
 function browser(app: ReturnType<typeof createApp>) {

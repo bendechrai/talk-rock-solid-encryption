@@ -9,12 +9,14 @@ WORKDIR /app
 
 # Dependencies first, so editing a scene does not reinstall them.
 COPY package.json package-lock.json ./
+COPY engine/package.json engine/
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY presentation/package.json presentation/
 RUN npm ci
 
 COPY tsconfig.base.json ./
+COPY engine engine
 COPY shared shared
 COPY server server
 COPY presentation presentation

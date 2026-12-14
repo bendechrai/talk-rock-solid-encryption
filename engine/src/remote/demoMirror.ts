@@ -29,6 +29,13 @@ function picture(demo: Element): string {
     }
     if (element.scrollTop > 0) twin.setAttribute('data-scroll', String(Math.round(element.scrollTop)));
   });
+  // A follower must never load the stage's pages itself: an embedded browser goes as a placeholder.
+  copy.querySelectorAll('iframe').forEach((frame) => {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'mirror-frame';
+    placeholder.textContent = 'On the big screen';
+    frame.replaceWith(placeholder);
+  });
   return copy.outerHTML;
 }
 

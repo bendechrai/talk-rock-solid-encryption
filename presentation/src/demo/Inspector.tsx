@@ -13,8 +13,8 @@ import { api } from './api.ts';
 import { keystore, useEphemeral, useIdentity } from './keystore.ts';
 import { Badge, KeyGlyph, LockGlyph } from './Phone.tsx';
 import { inScope, people, type Protocol } from './protocols.ts';
-import { useShared, useSharedScroll } from './shared.ts';
-import { usePolling } from './usePolling.ts';
+import { useShared, useSharedScroll } from '@talk/engine';
+import { usePolling } from '@talk/engine';
 
 type Tab = 'messages' | 'chats' | 'keys' | 'api' | 'devices' | 'decrypt';
 

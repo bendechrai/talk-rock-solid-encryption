@@ -5,8 +5,8 @@ import { cast, castById, type Shape, type Who } from '../theme.ts';
 import { api } from './api.ts';
 import { keystore, useEphemeral, useIdentity } from './keystore.ts';
 import { people, type DisplayMessage, type Protocol } from './protocols.ts';
-import { useShared } from './shared.ts';
-import { usePolling } from './usePolling.ts';
+import { useShared } from '@talk/engine';
+import { usePolling } from '@talk/engine';
 
 const SHAPES: Record<Shape, string> = {
   triangle: 'M11 4l8 14H3z',

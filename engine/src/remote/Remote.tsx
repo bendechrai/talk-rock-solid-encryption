@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Deck } from '../engine/Deck.tsx';
-import { Outline } from '../engine/Outline.tsx';
+import { cutLabel, isCut, useTalk } from '../config.ts';
+import { Deck } from '../Deck.tsx';
+import { Outline } from '../Outline.tsx';
+import { Board } from '../speaker/Board.tsx';
+import { PRESETS, useSpeakerLayout, WIDGETS, type WidgetId } from '../speaker/layout.ts';
 import { listen, onlyLocal, sendCommand, type Presence, type RemotePosition } from './link.ts';
 import { QrCode } from './QrCode.tsx';
-import { DEFAULT_TALK, isTalk, talks } from '../scenes/index.tsx';
-import { withoutDemos } from '../scenes/watchDemo.tsx';
+import { withoutDemos } from '../watchDemo.tsx';
 import { useDevice } from './device.ts';
 import { Devices } from './Devices.tsx';
 import './remote.css';
@@ -46,6 +48,19 @@ function useAwake(): void {
   }, []);
 }
 
+/** True on a screen with room for the arranged speaker view: a laptop, or a phone on its side. */
+function useWide(): boolean {
+  const query = '(min-width: 760px)';
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setWide(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return wide;
+}
+
 /** Time since the first "Next", so the clock starts with the talk and not with the pairing. */
 function useTimer(): { elapsed: number | null; start: () => void; reset: () => void } {
   const [startedAt, setStartedAt] = useState(storedStart);
@@ -79,8 +94,9 @@ function useTimer(): { elapsed: number | null; start: () => void; reset: () => v
 export function Remote({ token }: { token: string }) {
   const [position, setPosition] = useState<RemotePosition | null>(null);
   // The stage says which cut of the talk it is giving; the notes and the next slide follow it.
-  const talk = isTalk(position?.talk) ? position.talk : DEFAULT_TALK;
-  const scenes = talks[talk];
+  const config = useTalk();
+  const talk = isCut(config, position?.talk) ? position.talk : config.defaultCut;
+  const scenes = config.cuts[talk];
   const [presence, setPresence] = useState<Presence>({ stages: 0, remotes: 0, audience: 0 });
   const [connected, setConnected] = useState(false);
   const [pairing, setPairing] = useState(false);
@@ -116,10 +132,16 @@ export function Remote({ token }: { token: string }) {
   }, []);
   const timer = useTimer();
   const { start } = timer;
+  const wide = useWide();
+  const { preset, layout, choosePreset, setFrame, raise } = useSpeakerLayout();
+  /** Rearranging the speaker view's boxes. */
+  const [editing, setEditing] = useState(false);
+  // Laying the boxes out only makes sense on a screen wide enough to show them.
+  const arranging = editing && wide;
   useAwake();
 
   useEffect(() => {
-    document.title = 'Remote: Rock-Solid Encrypted Applications';
+    document.title = `Remote: ${config.title}`;
     return listen(token, 'remote', {
       onConnected: (value) => {
         setConnected(value);
@@ -128,7 +150,7 @@ export function Remote({ token }: { token: string }) {
       onPosition: setPosition,
       onPresence: setPresence,
     });
-  }, [token]);
+  }, [token, config.title]);
 
   // Opened as a notes window on the presenting computer, it has the keyboard, and a clicker's
   // presses land here rather than on the stage. Pass them on. While the slide fills the window
@@ -193,10 +215,33 @@ export function Remote({ token }: { token: string }) {
   const isDemo = scene?.id.startsWith('demo-') ?? false;
   const done = scene ? (clicks.before[index] + step + 1) / clicks.total : 0;
 
-  const status = !connected ? 'Connecting' : !live ? 'Waiting for the stage' : `Connected: ${talk}-minute talk`;
+  // The parts of the speaker view. On a laptop they sit on a board the presenter can rearrange;
+  // on a phone they are stacked, slide first.
+  const currentSlide = (
+    <figure className="remote-slide remote-current">
+      <Deck scenes={shown} mirror={position} />
+    </figure>
+  );
+  const nextSlide = following && (
+    <figure className="remote-slide remote-preview" aria-hidden="true">
+      <Deck scenes={shown} mirror={following.position} still />
+    </figure>
+  );
+  const whereAndNote = scene && (
+    <>
+      <p className="remote-where">
+        {scene.title}
+        <span>{index + 1}/{scenes.length} - {step}/{scene.steps.length}</span>
+      </p>
+      {isDemo && <p className="remote-demo">{local && device.demos ? 'Live demo: maximise the slide to drive it from here.' : 'Live demo: drive it on the laptop.'}</p>}
+      <p className="remote-note">{note ?? 'No notes for this step.'}</p>
+    </>
+  );
+
+  const status = !connected ? 'Connecting' : !live ? 'Waiting for the stage' : `Connected: ${cutLabel(config, talk)}`;
 
   return (
-    <main className={maximised ? 'remote maximised' : 'remote'}>
+    <main className={['remote', maximised && 'maximised', arranging && 'editing'].filter(Boolean).join(' ')}>
       <header className="remote-top">
         <span className={live ? 'remote-status live' : 'remote-status'}>{status}</span>
         <button type="button" className="remote-timer" onClick={() => { if (timer.elapsed !== null && window.confirm('Reset the timer?')) timer.reset(); }}>
@@ -207,6 +252,20 @@ export function Remote({ token }: { token: string }) {
       <div className="remote-tools">
         <button type="button" disabled={!scene} onClick={() => maximise(true)}>Maximise slide</button>
         <button type="button" onClick={() => setOutlining(true)}>Outline (O)</button>
+        {wide && (
+          <label>
+            Layout
+            <select value={preset ?? 'custom'} onChange={(event) => choosePreset(event.target.value)}>
+              {Object.entries(PRESETS).map(([id, { name }]) => <option key={id} value={id}>{name}</option>)}
+              {preset === null && <option value="custom">Your layout</option>}
+            </select>
+          </label>
+        )}
+        {wide && (
+          <button type="button" className={editing ? 'on' : undefined} aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
+            {editing ? 'Done editing' : 'Edit layout'}
+          </button>
+        )}
         <button type="button" onClick={() => setPairing(true)}>Pair a phone</button>
         {device.owner && <button type="button" onClick={() => setListing(true)}>Screens</button>}
         <button
@@ -221,37 +280,57 @@ export function Remote({ token }: { token: string }) {
         <label>
           Talk length
           <select value={talk} disabled={!live} onChange={(event) => sendCommand(token, { action: 'talk', talk: event.target.value })}>
-            {Object.keys(talks).map((name) => <option key={name} value={name}>{name} minutes</option>)}
+            {Object.keys(config.cuts).map((name) => <option key={name} value={name}>{/^\d+$/.test(name) ? `${name} minutes` : name}</option>)}
           </select>
         </label>
         {presence.audience > 0 && <span>{presence.audience} following</span>}
       </div>
 
-      {scene ? (
-        <div className="remote-view">
-          <figure className="remote-slide remote-current">
-            <Deck scenes={shown} mirror={position} />
-          </figure>
-          <section className="remote-notes">
-            <p className="remote-where">
-              {scene.title}
-              <span>{index + 1}/{scenes.length} - {step}/{scene.steps.length}</span>
-            </p>
-            {isDemo && <p className="remote-demo">{local && device.demos ? 'Live demo: maximise the slide to drive it from here.' : 'Live demo: drive it on the laptop.'}</p>}
-            <p className="remote-note">{note ?? 'No notes for this step.'}</p>
-          </section>
-          {following && (
-            <section className="remote-following">
-              <figure className="remote-slide remote-preview" aria-hidden="true">
-                <Deck scenes={shown} mirror={following.position} still />
-              </figure>
-              <div>
-                <h2>{following.label}</h2>
-                <p>{following.note ?? 'No notes.'}</p>
-              </div>
-            </section>
-          )}
+      {arranging && (
+        <div className="speaker-editbar">
+          <span>Drag a box by its title, or pull an edge or corner.</span>
+          {(Object.keys(WIDGETS) as WidgetId[]).filter((id) => layout.frames[id].hidden).map((id) => (
+            <button key={id} type="button" onClick={() => setFrame(id, { ...layout.frames[id], hidden: false })}>Show {WIDGETS[id].toLowerCase()}</button>
+          ))}
+          <button type="button" onClick={() => setEditing(false)}>Done</button>
         </div>
+      )}
+
+      {scene ? (
+        wide ? (
+          <Board layout={layout} editing={arranging} maximised={maximised} onFrame={setFrame} onRaise={raise}>
+            {{
+              current: currentSlide,
+              notes: <div className="remote-notes">{whereAndNote}</div>,
+              next: following ? (
+                <>
+                  <h2>{following.label}</h2>
+                  {nextSlide}
+                </>
+              ) : <h2>End of the talk</h2>,
+              upcoming: following ? (
+                <>
+                  <h2>{following.label}</h2>
+                  <p>{following.note ?? 'No notes.'}</p>
+                </>
+              ) : <h2>End of the talk</h2>,
+            }}
+          </Board>
+        ) : (
+          <div className="remote-view">
+            {currentSlide}
+            <section className="remote-notes">{whereAndNote}</section>
+            {following && (
+              <section className="remote-following">
+                {nextSlide}
+                <div>
+                  <h2>{following.label}</h2>
+                  <p>{following.note ?? 'No notes.'}</p>
+                </div>
+              </section>
+            )}
+          </div>
+        )
       ) : (
         <div className="remote-view">
           <section className="remote-notes">
@@ -283,7 +362,8 @@ export function Remote({ token }: { token: string }) {
           onPick={(place) => { if (live) sendCommand(token, { action: 'goto', scene: shown[place.scene].id, step: place.step }); }}
           onClose={() => setOutlining(false)}
           live={(s) => s.id.startsWith('demo-')}
-          label={`${talk}-minute talk`}
+          sections={config.sections?.[talk]}
+          label={cutLabel(config, talk)}
         />
       )}
       {listing && <Devices onClose={() => setListing(false)} />}

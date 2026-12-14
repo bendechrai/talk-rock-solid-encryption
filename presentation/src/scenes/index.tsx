@@ -1,6 +1,6 @@
 import { demoScene } from '../demo/Demo.tsx';
 import { endToEnd as endToEndProtocol, ephemeral, plaintext, serverSide } from '../demo/protocols.ts';
-import type { Scene } from '../engine/types.ts';
+import type { Scene } from '@talk/engine';
 import { deviceScenes } from './devices.tsx';
 import { endToEnd } from './endToEnd.tsx';
 import { afterDemo4, beforeDemo4 } from './ephemeral.tsx';
@@ -9,7 +9,7 @@ import { afterDemo3 } from './multiRecipient.tsx';
 import { afterDemo2, beforeDemo1, betweenDemo1And2 } from './opening.tsx';
 import { rotationScenes } from './rotation.tsx';
 import { scalingScenes } from './scaling.tsx';
-import { sectionTitle } from './sectionTitle.tsx';
+import { sectionTitle } from '@talk/engine';
 import { keyTrust, takeaways, whoIsEve } from './threats.tsx';
 
 /** Every scene from the talk as it was given at NDC Melbourne, in that order. The cuts below draw on it. */

@@ -13,11 +13,11 @@
 import { Fragment } from 'react';
 import { Art, Character, CipherChip, Frame, Label, PlainChip, Server } from '../art/index.tsx';
 import { SceneTitle } from '../art/html.tsx';
-import { Svg } from '../engine/Stage.tsx';
-import { fly, hide, pop, pulse, show, swap } from '../engine/motion.ts';
-import type { Scene, Timeline } from '../engine/types.ts';
+import { Svg } from '@talk/engine';
+import { fly, hide, pop, pulse, show, swap } from '@talk/engine';
+import type { Scene, Timeline } from '@talk/engine';
 import { cast, color, conversation, type } from '../theme.ts';
-import { sectionTitle } from './sectionTitle.tsx';
+import { sectionTitle } from '@talk/engine';
 import './rotation.css';
 
 type Person = 'bob' | 'alice' | 'charlie';

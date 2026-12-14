@@ -8,14 +8,15 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "audit:legibility": "node audit/legibility.cjs",
-    "audit:screenshots": "node audit/screenshots.cjs",
+    "audit:legibility": "node ../engine/audit/legibility.cjs",
+    "audit:screenshots": "node ../engine/audit/screenshots.cjs",
     "audit:demos": "node audit/demos.cjs",
-    "audit:notes": "node audit/notes.cjs"
+    "audit:notes": "node ../engine/audit/notes.cjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.1.0",
     "@fontsource/space-grotesk": "^5.1.0",
+    "@talk/engine": "*",
     "@whisper/shared": "*",
     "gsap": "^3.15.0",
     "qrcode-generator": "^2.0.4",

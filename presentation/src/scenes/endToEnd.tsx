@@ -9,9 +9,9 @@ import {
   Character, CipherChip, Flow, Label, Laptop, PrivateKey, PublicKey, ScreenCipher, ScreenMessage, ScreenNote, Server,
 } from '../art/index.tsx';
 import { CodeCard, SceneTitle } from '../art/html.tsx';
-import { Svg } from '../engine/Stage.tsx';
-import { along, fly, hide, moveTo, pop, pulse, show, swap } from '../engine/motion.ts';
-import type { Scene } from '../engine/types.ts';
+import { Svg } from '@talk/engine';
+import { along, fly, hide, moveTo, pop, pulse, show, swap } from '@talk/engine';
+import type { Scene } from '@talk/engine';
 import { cast, color, type } from '../theme.ts';
 
 // Where things sit. Actor positions are top-left corners in stage pixels.
