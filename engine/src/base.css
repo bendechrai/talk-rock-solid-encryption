@@ -65,6 +65,19 @@ body {
   color: #33415f;
 }
 
+/* Where the talk is hosted, in a corner of every slide, for anyone who wants the deck. Big enough
+   to read from the back of the room; a talk can move or restyle it in its own styles.css. */
+.talk-url {
+  position: absolute;
+  left: 32px;
+  bottom: 20px;
+  font-family: var(--mono);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--muted);
+  pointer-events: none;
+}
+
 .notes-blocked {
   position: fixed;
   left: 24px;
@@ -85,9 +98,10 @@ body {
 .blank { position: fixed; inset: 0; background: #000; z-index: 20; }
 
 /* For someone following who has gone back over a slide: the way to catch up. Quiet until wanted. */
+/* Bottom right, clear of the talk's address in the bottom-left corner. */
 .sync-prompt {
   position: fixed;
-  left: 16px;
+  right: 16px;
   bottom: 16px;
   z-index: 25;
   padding: 10px 16px;

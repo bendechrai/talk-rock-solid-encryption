@@ -36,6 +36,11 @@ function fromHash(scenes: Scene[]): Position {
   return scene === -1 ? { scene: 0, step: 0 } : clamp(scenes, { scene, step: Number(step) || 0 });
 }
 
+/** Reduced motion asks for a still stage. The audits ask for it too, so their pictures repeat. */
+function prefersStill(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Keys typed into a demo's text field must not drive the slides. */
 function isTyping(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -253,6 +258,17 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
     animateNext.current = false;
   }, [position]);
 
+  // A scene's idle loop plays only while it sits at its opening state. Leaving that state reverts
+  // the loop before the next step plays (React runs every cleanup before the new effects), so
+  // the step starts from exactly the opening state.
+  const idling = position.step === 0 && scene.idle !== undefined && !fixed && !prefersStill();
+  useLayoutEffect(() => {
+    const idle = scene.idle;
+    if (!idling || !idle) return;
+    const context = gsap.context(() => idle(gsap.timeline({ repeat: -1 })), stage);
+    return () => context.revert();
+  }, [scene, idling]);
+
   // Keep the URL in step with the stage, and follow the URL if it is edited.
   useEffect(() => {
     if (fixed) return;
@@ -338,6 +354,7 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
           <scene.View />
         </div>
         {audienceCode && remote.follow && position.scene === 0 && <AudienceCode follow={remote.follow} beside />}
+        {config.url && <div className="talk-url">{config.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>}
         <div className="progress" aria-hidden="true">
           {position.scene + 1}/{scenes.length} · {position.step}/{scene.steps.length}
         </div>

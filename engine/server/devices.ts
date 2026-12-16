@@ -89,6 +89,8 @@ const AUTOMATED = /headless|bot\b|crawl|spider|preview|lighthouse|puppeteer|play
 
 export class Devices {
   private saved: Saved;
+  /** What finish() changed, so resume() can put it back. Not kept across restarts. */
+  private beforeFinish: { browse: boolean; open: boolean } | null = null;
   /** Devices met since this process started, by the hash of their id. */
   private readonly seen = new Map<string, Seen>();
 
@@ -198,8 +200,18 @@ export class Devices {
   /** The talk is over: visitors may read the deck and play with the demos, until the presenter next comes on. */
   finish(): void {
     if (this.saved.browse && this.saved.open) return;
+    this.beforeFinish ??= { browse: this.saved.browse, open: this.saved.open };
     this.saved.browse = true;
     this.saved.open = true;
+    this.persist();
+  }
+
+  /** The presenter went back into the talk after reaching its end, as in a rehearsal: undo what finish() opened. */
+  resume(): void {
+    if (!this.beforeFinish) return;
+    this.saved.browse = this.beforeFinish.browse;
+    this.saved.open = this.beforeFinish.open;
+    this.beforeFinish = null;
     this.persist();
   }
 

@@ -139,6 +139,12 @@ function WhenNear({ root, children, placeholder }: { root: HTMLElement | null; c
 
 const THUMB_WIDTH = 320;
 
+/** Minutes into the talk as m:ss, so a section that starts at 53.5 minutes reads 53:30. */
+function clock(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 export function Outline({ scenes, current, onPick, onClose, live = () => false, sections = [], label, stage = STAGE_SIZE }: OutlineProps) {
   const [picked, setPicked] = useState<Position>(current);
   const grid = useRef<HTMLDivElement>(null);
@@ -259,7 +265,7 @@ export function Outline({ scenes, current, onPick, onClose, live = () => false, 
                   <h3 className="outline-section">
                     {section.title}
                     {section.minutes !== undefined && (
-                      <span>{section.minutes} min{section.from !== undefined ? ` · from ${section.from}:00` : ''}</span>
+                      <span>{section.minutes} min{section.from !== undefined ? ` · from ${clock(section.from)}` : ''}</span>
                     )}
                   </h3>
                 )}

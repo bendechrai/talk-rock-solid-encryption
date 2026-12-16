@@ -101,3 +101,18 @@ export function swap(tl: Timeline, from: string, to: string, at?: At): Timeline 
   tl.to(from, { opacity: 0, duration: 0.25, ease: 'power1.in' }, at);
   return tl.to(to, { opacity: 1, duration: 0.35, ease: 'power1.out' }, '>-0.05');
 }
+
+/** Push something into the background without taking it away: it is context now, not the point. */
+export function dim(tl: Timeline, target: string, at?: At, to = 0.28): Timeline {
+  return tl.to(target, { opacity: to, duration: 0.4, ease: 'power1.inOut' }, at);
+}
+
+/** A quick shake on the spot, for something refused or failing: a key that doesn't fit, Eve getting nothing. */
+export function shake(tl: Timeline, target: string, at?: At): Timeline {
+  return tl.to(target, { x: '+=12', duration: 0.07, ease: 'power1.inOut', yoyo: true, repeat: 3 }, at);
+}
+
+/** Close and open a character's eyes (for example `#robot .part-eyes`), so it reads as alive and paying attention. */
+export function blink(tl: Timeline, eyes: string, at?: At): Timeline {
+  return tl.to(eyes, { scaleY: 0.1, transformOrigin: '50% 50%', duration: 0.08, ease: 'power1.in', yoyo: true, repeat: 1 }, at);
+}

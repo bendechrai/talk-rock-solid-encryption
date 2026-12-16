@@ -22,10 +22,6 @@ body { font-family: 'Space Grotesk', system-ui, sans-serif; }
 .layer text { font-family: 'Space Grotesk', system-ui, sans-serif; }
 .layer text.mono, .mono { font-family: var(--mono); font-weight: 500; }
 
-/* Dotted routes drift in the direction of travel. */
-.flow { animation: flow 0.7s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -19; } }
-
 .scene-title {
   position: absolute;
   left: 80px;
@@ -53,6 +49,3 @@ body { font-family: 'Space Grotesk', system-ui, sans-serif; }
 .code-card .dim { color: var(--muted); }
 .code-card .hl { color: var(--cipher); }
 
-@media (prefers-reduced-motion: reduce) {
-  .flow { animation: none; }
-}
