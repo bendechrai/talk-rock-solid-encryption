@@ -18,6 +18,17 @@ export { sectionTitle } from './sectionTitle.tsx';
 export { Deck } from './Deck.tsx';
 export { Outline, type OutlineProps, type OutlineSection } from './Outline.tsx';
 
+// The shared cast, drawings and actors. See "Characters, icons and motion" in the README.
+import './kit/kit.css';
+export { addArt, artNames, asset, type Asset } from './kit/art.ts';
+export { CAST, type CastMember, type Shape, type Who } from './kit/cast.ts';
+export { palette, TYPE } from './kit/palette.ts';
+export {
+  Actor, Art, Character, CipherChip, Flow, Group, Handset, Label, Laptop, Lock, PlainChip, PrivateKey, PublicKey,
+  ScreenCipher, ScreenMessage, ScreenNote, Server, type ActorProps,
+} from './kit/actors.tsx';
+export { Icon } from './kit/Icon.tsx';
+
 // Live demos.
 export { withoutDemos } from './watchDemo.tsx';
 export { Scope, useShared, useSharedScroll } from './demo/shared.ts';

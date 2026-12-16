@@ -93,11 +93,15 @@ export interface RemoteOptions {
   isPresenter?: (c: Context) => boolean;
   /** Told when a presenter's stage reaches the last slide of the talk. */
   onFinished?: () => void;
+  /** Told when a presenter's stage moves back off the last slide after reaching it, as in a rehearsal. */
+  onResumed?: () => void;
 }
 
-export function createRemote({ onListener, isPresenter, onFinished }: RemoteOptions = {}): Hono {
+export function createRemote({ onListener, isPresenter, onFinished, onResumed }: RemoteOptions = {}): Hono {
   const channels = new Map<string, Channel>();
   let opened = 0;
+  /** Whether a presenter's stage is on the last slide, as far as this server has heard. */
+  let atEnd = false;
   /** The same channels, by their follow token. */
   const followed = new Map<string, Channel>();
   const remote = new Hono();
@@ -198,7 +202,15 @@ export function createRemote({ onListener, isPresenter, onFinished }: RemoteOpti
     const body: unknown = await c.req.json().catch(() => null);
     const position = parsePosition(body);
     if (!position) return c.json({ error: 'position must be { scene, step }' }, 400);
-    if ((body as { finished?: unknown }).finished === true && isPresenter?.(c)) onFinished?.();
+    if (isPresenter?.(c)) {
+      if ((body as { finished?: unknown }).finished === true) {
+        atEnd = true;
+        onFinished?.();
+      } else if (atEnd) {
+        atEnd = false;
+        onResumed?.();
+      }
+    }
     const before = channel.position === null ? null : parsePlace(JSON.parse(channel.position));
     if (before && (before.scene !== position.scene || before.step !== position.step)) channel.moved = ++opened;
     channel.position = JSON.stringify(position);

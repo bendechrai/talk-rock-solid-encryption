@@ -1,18 +1,10 @@
-/** Colours and cast definitions. Every character owns one colour and one shape. */
+/**
+ * Colours and cast definitions. The palette, type scale and cast come from the talk engine, so this
+ * talk's people look the same in every talk; this file adds the server ids the demo uses.
+ */
+import { CAST, palette, TYPE } from '@talk/engine';
 
-export const color = {
-  backdrop: '#05080F',
-  ground: '#0B1220',
-  panel: '#121B2E',
-  panelRaised: '#18233C',
-  line: '#1E2A44',
-  text: '#E8EEF9',
-  muted: '#93A1BA',
-  paper: '#F2F4F8',
-  ink: '#0B1220',
-  cipher: '#4ADE80',
-  cipherGround: '#0E2A1E',
-} as const;
+export const color = palette;
 
 /**
  * Conversations get their own colours, separate from the cast. Ben calls them "the blue
@@ -35,10 +27,10 @@ export interface CastMember {
 }
 
 export const cast: Record<Who, CastMember> = {
-  alice: { id: '1', name: 'Alice', color: '#FFB627', shape: 'triangle' },
-  bob: { id: '2', name: 'Bob', color: '#A78BFA', shape: 'square' },
-  charlie: { id: '3', name: 'Charlie', color: '#22C7D6', shape: 'circle' },
-  eve: { id: '4', name: 'Eve', color: '#FF6B5E', shape: 'diamond' },
+  alice: { id: '1', ...CAST.alice },
+  bob: { id: '2', ...CAST.bob },
+  charlie: { id: '3', ...CAST.charlie },
+  eve: { id: '4', ...CAST.eve },
 };
 
 export const castById: Record<string, CastMember & { who: Who }> = Object.fromEntries(
@@ -54,12 +46,4 @@ export const STAGE = { width: 1920, height: 1080 } as const;
  * at least `min`. `texture` is for ciphertext, which only has to look scrambled.
  * `npm run audit:legibility` checks every step of every scene against these.
  */
-export const type = {
-  heading: 104,
-  title: 76,
-  body: 48,
-  label: 44,
-  code: 40,
-  min: 40,
-  texture: 28,
-} as const;
+export const type = TYPE;

@@ -23,6 +23,15 @@ export interface Scene {
   View: ComponentType;
   /** The scene opens in its initial state; each step is one advance from there. */
   steps: Step[];
+  /**
+   * A calm loop that plays over and over while the scene sits at its opening state, such as a
+   * title slide while the room fills up. Build it like a step; the engine repeats it. It stops,
+   * and the stage goes back to the opening state, the moment the first step plays, so steps
+   * never have to know about it. It never runs where the stage has to hold still: with reduced
+   * motion (which the audits use) or in the notes window's copies of the slides. End the loop
+   * where it started, so the repeat has no jump.
+   */
+  idle?: (tl: Timeline) => void;
 }
 
 export interface Position {

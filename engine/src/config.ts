@@ -12,6 +12,12 @@ export interface TalkConfig {
   /** The presenter's name as the room knows it, for "Sync with Ben". */
   speaker: string;
   /**
+   * Where the talk is hosted, as people should type it (for example "forget.talks.ben.sc"). It is
+   * shown in the bottom-left corner of every slide, so anyone in the room can open the deck.
+   * Leave it out to show no address.
+   */
+  url?: string;
+  /**
    * The cuts of the talk: each is a list of scenes, keyed by a short name (usually the slot length
    * in minutes, as in "45" or "60"). A scene whose id starts with `demo-` is a live demo.
    */

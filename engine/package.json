@@ -1,6 +1,6 @@
 {
   "name": "@talk/engine",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The engine Ben's conference talks run on: animated scenes, live demos, the notes window and phone remote, and the room following along.",
   "type": "module",
