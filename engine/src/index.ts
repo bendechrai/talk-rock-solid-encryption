@@ -7,6 +7,8 @@
 import './base.css';
 
 export { mountTalk } from './mount.tsx';
+// Demo modes. A talk's shared code and admin page can have these alone, from '@talk/engine/modes'.
+export { CANNED, chooseDemoMode, fetchDemoMode, LIVE, OPEN, RECORDED, type ChooseResult, type DemoMode, type DemoModes, type DemoModeStatus } from './modes.ts';
 export { cutLabel, isCut, pickScenes, scenesById, useTalk, type TalkConfig } from './config.ts';
 
 // Scenes and steps.
@@ -33,6 +35,7 @@ export { Icon } from './kit/Icon.tsx';
 export { withoutDemos } from './watchDemo.tsx';
 export { Scope, useShared, useSharedScroll } from './demo/shared.ts';
 export { usePolling } from './demo/usePolling.ts';
+export { keepPasswordManagersOut } from './demo/noAutofill.ts';
 export { useDemoPicture } from './remote/demoMirror.ts';
 export { QrCode } from './remote/QrCode.tsx';
 
