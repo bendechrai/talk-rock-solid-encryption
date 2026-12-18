@@ -1,2 +1,2 @@
 /** The engine release this copy is. Kept equal to "version" in engine/package.json. */
-export const ENGINE_VERSION = '0.3.1';
+export const ENGINE_VERSION = '0.7.0';

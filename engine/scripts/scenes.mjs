@@ -10,7 +10,12 @@ import { join, resolve } from 'node:path';
 
 const args = process.argv.slice(2);
 const folder = resolve(args.find((arg) => !arg.startsWith('--')) ?? process.cwd());
-export async function scenesOf(talkFolder) {
+
+/**
+ * Load a talk the way its stage does and hand it to `use`, with the engine, and with `load` for any
+ * other file of the talk's that Vite can read. The talk's Vite is closed again afterwards.
+ */
+export async function withTalk(talkFolder, use) {
   const root = join(talkFolder, 'presentation');
   // The talk's own Vite, so its plugins and version are the ones that build it.
   const require = createRequire(join(root, 'package.json'));
@@ -18,11 +23,15 @@ export async function scenesOf(talkFolder) {
   const server = await createServer({ root, logLevel: 'silent', server: { middlewareMode: true, hmr: false }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] } });
   try {
     const { talk } = await server.ssrLoadModule('/src/talk.tsx');
-    const { scenesById } = await server.ssrLoadModule('@talk/engine');
-    return [...scenesById(talk).values()].map(({ id, title }) => ({ id, title }));
+    const engine = await server.ssrLoadModule('@talk/engine');
+    return await use({ talk, engine, require, load: (path) => server.ssrLoadModule(path) });
   } finally {
     await server.close();
   }
+}
+
+export function scenesOf(talkFolder) {
+  return withTalk(talkFolder, ({ talk, engine }) => [...engine.scenesById(talk).values()].map(({ id, title }) => ({ id, title })));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

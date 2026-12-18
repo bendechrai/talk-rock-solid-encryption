@@ -53,6 +53,8 @@ async function openDeck(options = {}) {
   // Keep this stage to itself: without it, people at the talk's address would follow the audit.
   query.set('solo', '1');
   if (process.env.TALK) query.set('talk', process.env.TALK);
+  // For a talk with demo modes, MODE=recorded audits what is left when the demos are videos.
+  if (process.env.MODE) query.set('mode', process.env.MODE);
   await page.goto(query.size ? `${BASE}/?${query}` : BASE);
   await page.waitForFunction(() => Array.isArray(window.__deck));
   const scenes = await page.evaluate(() => window.__deck);

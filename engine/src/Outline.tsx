@@ -18,6 +18,8 @@ export interface OutlineSection {
   start: string;
   /** Planned length, shown beside the title, with the time the section should start. */
   minutes?: number;
+  /** The length when the demos are given from video, if that is different. */
+  recordedMinutes?: number;
 }
 
 export interface OutlineProps {
@@ -34,6 +36,8 @@ export interface OutlineProps {
    * marked "Live" instead of a thumbnail, so opening the outline never starts it.
    */
   live?: (scene: Scene) => boolean;
+  /** What that card says, in place of "Live". */
+  liveLabel?: string;
   /** Groups of scenes, in talk order. Scenes before the first section are shown ungrouped. */
   sections?: OutlineSection[];
   /** Shown in the header, such as which cut of the talk this is. */
@@ -145,7 +149,7 @@ function clock(minutes: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export function Outline({ scenes, current, onPick, onClose, live = () => false, sections = [], label, stage = STAGE_SIZE }: OutlineProps) {
+export function Outline({ scenes, current, onPick, onClose, live = () => false, liveLabel = 'Live', sections = [], label, stage = STAGE_SIZE }: OutlineProps) {
   const [picked, setPicked] = useState<Position>(current);
   const grid = useRef<HTMLDivElement>(null);
   const [gridElement, setGridElement] = useState<HTMLDivElement | null>(null);
@@ -277,7 +281,7 @@ export function Outline({ scenes, current, onPick, onClose, live = () => false, 
                   // The first click picks a scene and lists its steps; a second goes there.
                   onClick={() => (isPicked ? go(picked) : pickScene(index))}
                 >
-                  {live(s) ? card('Live', 'outline-live') : (
+                  {live(s) ? card(liveLabel, 'outline-live') : (
                     <WhenNear root={gridElement} placeholder={card(s.title)}>
                       <Thumbnail scene={s} step={isPicked ? picked.step : s.steps.length} width={THUMB_WIDTH} stage={stage} />
                     </WhenNear>
