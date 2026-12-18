@@ -225,3 +225,28 @@ test('devices: the demos open to everyone when the talk ends, and close when the
   assert.equal((await me.call('GET', '/api/users')).status, 200);
   abort.abort();
 });
+
+test('devices: the demos close again when the presenter steps back from the last slide', async () => {
+  const app = createApp(new Database(), new Devices(undefined, 'correct horse battery'));
+  const me = browser(app);
+  const guest = browser(app);
+  await me.load('stage');
+  await guest.load('stage');
+  await me.call('POST', '/api/device/claim', { key: 'correct horse battery', takeover: true });
+
+  const token = 'abcdefghijklmnopqrstuv';
+  const abort = new AbortController();
+  await app.request(`/api/remote/${token}/events?role=stage`, { signal: abort.signal });
+  await me.call('POST', `/api/remote/${token}/position`, { scene: 'meta-thanks', step: 0, finished: true });
+  assert.equal((await guest.call('GET', '/api/users')).status, 200);
+
+  // A visitor cannot close them by claiming to have stepped back.
+  await guest.call('POST', `/api/remote/${token}/position`, { scene: 'meta-recap', step: 0 });
+  assert.equal((await guest.call('GET', '/api/users')).status, 200);
+
+  await me.call('POST', `/api/remote/${token}/position`, { scene: 'meta-recap', step: 0 });
+  assert.equal((await guest.call('GET', '/api/users')).status, 403);
+  assert.equal((await guest.call('GET', '/api/device')).body?.browse, false);
+  assert.equal((await me.call('GET', '/api/users')).status, 200);
+  abort.abort();
+});
