@@ -90,7 +90,7 @@ const AUTOMATED = /headless|bot\b|crawl|spider|preview|lighthouse|puppeteer|play
 export class Devices {
   private saved: Saved;
   /** What finish() changed, so resume() can put it back. Not kept across restarts. */
-  private beforeFinish: { browse: boolean; open: boolean } | null = null;
+  private beforeFinish: { browse: boolean } | null = null;
   /** Devices met since this process started, by the hash of their id. */
   private readonly seen = new Map<string, Seen>();
 
@@ -104,6 +104,9 @@ export class Devices {
    */
   constructor(private readonly path?: string, private readonly presenterKey?: string) {
     this.saved = this.load();
+    // Older versions saved what finish() opened: the demos to everyone, with the deck to read. And with a stage
+    // key even opening them by hand ends with the process: a public address never comes back from a restart open.
+    if (this.keyed || this.saved.browse) this.saved.open = false;
     this.persist();
   }
 
@@ -133,7 +136,9 @@ export class Devices {
   private persist(): void {
     if (!this.path) return;
     mkdirSync(dirname(this.path), { recursive: true });
-    writeFileSync(this.path, JSON.stringify(this.saved, null, 2), { mode: 0o600 });
+    // What the end of a talk opened is not written down, so it ends with this process.
+    const saved: Saved = { ...this.saved, open: this.saved.open && !this.beforeFinish };
+    writeFileSync(this.path, JSON.stringify(saved, null, 2), { mode: 0o600 });
   }
 
   /** The hash of the caller's device id, if it has one. */
@@ -200,18 +205,20 @@ export class Devices {
   /** The talk is over: visitors may read the deck and play with the demos, until the presenter next comes on. */
   finish(): void {
     if (this.saved.browse && this.saved.open) return;
-    this.beforeFinish ??= { browse: this.saved.browse, open: this.saved.open };
+    this.beforeFinish ??= { browse: this.saved.browse };
     this.saved.browse = true;
     this.saved.open = true;
     this.persist();
   }
 
-  /** The presenter went back into the talk after reaching its end, as in a rehearsal: undo what finish() opened. */
+  /**
+   * The presenter went back into the talk after reaching its end, as in a rehearsal: undo what finish() opened.
+   * The demos are locked even if they were open before the end. The presenter can open them again from the panel.
+   */
   resume(): void {
-    if (!this.beforeFinish) return;
-    this.saved.browse = this.beforeFinish.browse;
-    this.saved.open = this.beforeFinish.open;
+    if (this.beforeFinish) this.saved.browse = this.beforeFinish.browse;
     this.beforeFinish = null;
+    this.saved.open = false;
     this.persist();
   }
 

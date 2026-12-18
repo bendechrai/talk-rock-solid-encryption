@@ -199,9 +199,12 @@ Anyone who opens that address while your stage is open is taken to follow it, wh
 you have shown the code. With no stage open, a visitor waits on the title slide and can go no
 further. When your stage reaches the last slide the deck opens: from then on, a visitor with no
 stage to follow can page through all of it. "Slides open to read" in Screens shows this and
-turns it off again, which you will want after a rehearsal. The demos open to everyone at the
-same moment ("Everyone" in Screens), and close again the next time the stage key is given: by
-you with K or the `?stage-key=` link, or by an audit.
+turns it off again. The demos open to everyone at the same moment ("Everyone" in Screens).
+
+Stepping back from the last slide, as in a rehearsal, locks the demos and closes the deck again
+if it was closed before. The demos also lock when the server restarts, and the next time the
+stage key is given: by you with K or the `?stage-key=` link, or by an audit. With
+`TALK_STAGE_KEY` set, a restart locks them even if you opened them by hand in Screens.
 
 Someone following can go back over anything you have covered, but not ahead of it. Going back
 stops them following, and a "Sync with Ben" button appears in the corner of their screen to
