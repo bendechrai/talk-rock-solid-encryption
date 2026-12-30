@@ -134,3 +134,6 @@ button.sync-prompt:hover, button.sync-prompt:focus-visible { opacity: 1; border-
   font-size: 60px;
   color: var(--muted);
 }
+
+/* A demo's recording, filling the slide. Its own backdrop is the stage's, so nothing flashes before the first frame. */
+.demo-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--ground); }

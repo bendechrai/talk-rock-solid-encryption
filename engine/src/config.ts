@@ -4,6 +4,7 @@
  */
 import { createContext, useContext } from 'react';
 import type { OutlineSection } from './Outline.tsx';
+import type { DemoModes } from './modes.ts';
 import type { Scene } from './types.ts';
 
 export interface TalkConfig {
@@ -28,6 +29,11 @@ export interface TalkConfig {
   sections?: Record<string, OutlineSection[]>;
   /** What to call a cut in the notes window and the outline. Defaults to "45-minute talk". */
   cutLabel?: (cut: string) => string;
+  /**
+   * The ways the live demos can be given (from video, live, and so on), for the presenter to switch
+   * between. Leave it out and the demos are simply live. See "Demo modes" in the README.
+   */
+  demoModes?: DemoModes;
 }
 
 const TalkContext = createContext<TalkConfig | null>(null);

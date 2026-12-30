@@ -225,3 +225,57 @@
 .remote-device button.on { border-color: var(--cipher); color: var(--cipher); }
 .remote-device small { color: var(--muted); font-size: 15px; }
 .remote-device input { flex: none; width: 28px; height: 28px; accent-color: var(--cipher); }
+
+/* How the demos are given, for a talk with demo modes: always in view, and big enough to hit first time. */
+.remote-modes { padding: 10px 16px 0; color: var(--muted); font-size: 16px; }
+.remote-modes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.remote-modes-row > div { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.remote-modes button,
+.remote-video button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.remote-modes-row button { border: 0; border-radius: 0; }
+.remote-modes-row button + button { border-left: 1px solid var(--line); }
+.remote-modes button.on { background: var(--cipher); color: var(--ink); font-weight: 700; }
+.remote-modes button:disabled,
+.remote-video button:disabled { opacity: 0.35; }
+.remote-modes small { font-size: 15px; }
+.remote-modes p { margin: 8px 0 0; }
+.remote-modes .warning { color: #ffb627; }
+.remote-modes-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 12px; border: 1px solid #ffb627; border-radius: 10px; }
+.remote-modes-ask p { flex: 1 1 260px; margin: 0; color: #ffb627; }
+.remote-modes-ask button.go { border-color: #ffb627; font-weight: 700; }
+
+/* The video on stage, just above Back and Next. */
+.remote-video { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 16px; padding: 8px 12px; border-radius: 10px; background: var(--panel); font-size: 16px; }
+.remote-video [role='status'] { flex: 1 1 160px; }
+.remote-video.missing [role='status'] { color: #ffb627; }
+.remote-video-time { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* A scene's own buttons, in the same place. The talk styles anything beyond plain buttons and text. */
+.remote-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 16px; padding: 8px 12px; border-radius: 10px; background: var(--panel); font-size: 16px; }
+.remote-controls p { margin: 0; color: var(--muted); }
+.remote-controls button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-raised); color: var(--text); font: inherit; cursor: pointer; }
+.remote-controls button[aria-pressed='true'] { border-color: var(--cipher); color: var(--cipher); }
+.remote-controls button:disabled { opacity: 0.35; cursor: default; }
+
+@media (max-width: 759px) { .remote-controls { flex: none; margin: 0; } }
+
+/* A phone has little room, and the notes need it: the buttons share one row and the explanations go. */
+@media (max-width: 759px) {
+  .remote-modes-title, .remote-modes-about, .remote-key { display: none; }
+  .remote-modes-row > div { flex: 1 1 100%; flex-wrap: nowrap; }
+  .remote-modes-row button { flex: 1 1 auto; padding: 8px 6px; }
+  .remote-modes p { font-size: 15px; }
+  .remote-video { gap: 8px; padding: 6px 10px; }
+  .remote-video button { padding: 8px 10px; }
+  .remote-video-time { font-size: 14px; }
+  .remote-video:not(.missing) [role='status'] { flex-basis: 56px; }
+}

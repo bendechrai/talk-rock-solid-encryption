@@ -3,6 +3,7 @@
  * server named after a random token; see `server/src/remote.ts` for the relay. The audience can
  * follow on a second token that only listens.
  */
+import type { DemoModeStatus } from '../modes.ts';
 
 export interface RemotePosition {
   /** A scene id, as in the address bar. */
@@ -14,16 +15,57 @@ export interface RemotePosition {
   talk?: string;
   /** True on the last slide. A presenter's stage reaching it opens the deck for visitors to read afterwards. */
   finished?: boolean;
+  // The rest is only for a talk with demo modes.
+  /** The mode the stage is in. */
+  mode?: string;
+  /** False while the stage has changed mode and has not been able to tell the server. */
+  modeSaved?: boolean;
+  /** How the video on stage is doing, when there is one. */
+  video?: VideoReport;
+  videos?: VideoReadiness;
+  /** When the stage sent this, by its own clock, so a late copy can be told from a fresh one. */
+  at?: number;
 }
 
-export type RemoteCommand =
+/** A demo's video, as the stage is playing it. */
+export interface VideoReport {
+  scene: string;
+  /** `missing`: there is no video, or this browser cannot play it. */
+  state: 'loading' | 'playing' | 'paused' | 'ended' | 'missing';
+  /** Seconds in, when this was sent. */
+  time: number;
+  duration: number;
+  /** Why it did not start by itself. */
+  reason?: 'reduced-motion' | 'blocked';
+  /** When this browser heard it, by `performance.now()`. Never sent. */
+  heard?: number;
+}
+
+/** Which of the cut's videos the stage already holds, and so can play with no server and no network. */
+export interface VideoReadiness {
+  ready: number;
+  total: number;
+  /** The scenes whose video the server does not have. */
+  missing: string[];
+}
+
+export type VideoAction = 'play' | 'pause' | 'replay';
+
+export type RemoteCommand = { id?: string } & (
   | { action: 'next' }
   | { action: 'previous' }
   | { action: 'goto'; scene: string; step: number }
   /** Show or hide the code the audience scans to follow along. */
   | { action: 'audience-code' }
   /** Give a different cut of the talk. */
-  | { action: 'talk'; talk: string };
+  | { action: 'talk'; talk: string }
+  /** Give the demos another way. */
+  | { action: 'mode'; mode: string }
+  /** Video in place of the demos, or back to live if it is video already. */
+  | { action: 'toggle-video' }
+  /** Work the video on stage. */
+  | { action: 'video'; do: VideoAction }
+);
 
 export interface Presence {
   stages: number;
@@ -67,15 +109,15 @@ export function typedAddress(): string {
   return `${window.location.host}${window.location.pathname.replace(/\/$/, '')}`;
 }
 
-/** The follow token of the talk the presenter has invited the room to follow, if there is one. */
-export async function liveFollow(): Promise<string | null> {
+/** The follow token of the talk the presenter has invited the room to follow, if there is one, and the talk's demo mode, if it has modes. */
+export async function liveTalk(): Promise<{ follow: string | null; mode?: string }> {
   try {
     const response = await fetch('/api/remote/live');
-    if (!response.ok) return null;
-    const { follow } = (await response.json()) as { follow?: unknown };
-    return typeof follow === 'string' ? follow : null;
+    if (!response.ok) return { follow: null };
+    const { follow, mode } = (await response.json()) as { follow?: unknown; mode?: unknown };
+    return { follow: typeof follow === 'string' ? follow : null, ...(typeof mode === 'string' ? { mode } : {}) };
   } catch {
-    return null;
+    return { follow: null };
   }
 }
 
@@ -101,6 +143,13 @@ export interface Handlers {
   onDemo?: (demo: { scene: string; html: string }) => void;
   /** The stage is told the token its audience can follow on. */
   onFollow?: (follow: string) => void;
+  /** The stage is told the demo mode as it connects, and whenever it changes. */
+  onMode?: (status: DemoModeStatus) => void;
+}
+
+/** Note when a report of the stage's video arrived, to work out later how far it has got since. */
+function heard(position: RemotePosition): RemotePosition {
+  return position.video ? { ...position, video: { ...position.video, heard: performance.now() } } : position;
 }
 
 /**
@@ -119,7 +168,7 @@ export function listen(token: string, role: Role, handlers: Handlers): () => voi
     source.addEventListener('open', () => handlers.onConnected?.(true));
     source.addEventListener('position', (event) => {
       const position = parse<RemotePosition>(event);
-      if (position) handlers.onPosition?.(position);
+      if (position) handlers.onPosition?.(heard(position));
     });
     source.addEventListener('command', (event) => {
       const command = parse<RemoteCommand>(event);
@@ -136,6 +185,10 @@ export function listen(token: string, role: Role, handlers: Handlers): () => voi
     source.addEventListener('follow', (event) => {
       const follow = parse<{ token: string }>(event);
       if (follow) handlers.onFollow?.(follow.token);
+    });
+    source.addEventListener('mode', (event) => {
+      const status = parse<DemoModeStatus>(event);
+      if (status) handlers.onMode?.(status);
     });
     source.addEventListener('error', () => {
       handlers.onConnected?.(false);

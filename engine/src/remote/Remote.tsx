@@ -4,7 +4,12 @@ import { Deck } from '../Deck.tsx';
 import { Outline } from '../Outline.tsx';
 import { Board } from '../speaker/Board.tsx';
 import { PRESETS, useSpeakerLayout, WIDGETS, type WidgetId } from '../speaker/layout.ts';
-import { listen, onlyLocal, sendCommand, type Presence, type RemotePosition } from './link.ts';
+import { demoVideo } from '../demo/DemoVideo.tsx';
+import { isDemoMode, isRecorded } from '../modes.ts';
+import { isDemoScene, recordedScenes, recordedSections } from '../recorded.ts';
+import { ModeButtons, SceneControls, VideoControls } from './DemoControls.tsx';
+import { listen, newToken, onlyLocal, sendCommand, type Presence, type RemoteCommand, type RemotePosition, type VideoReport } from './link.ts';
+import { useLocalStage } from './localLink.ts';
 import { QrCode } from './QrCode.tsx';
 import { withoutDemos } from '../watchDemo.tsx';
 import { useDevice } from './device.ts';
@@ -96,7 +101,13 @@ export function Remote({ token }: { token: string }) {
   // The stage says which cut of the talk it is giving; the notes and the next slide follow it.
   const config = useTalk();
   const talk = isCut(config, position?.talk) ? position.talk : config.defaultCut;
-  const scenes = config.cuts[talk];
+  const whole = config.cuts[talk];
+  // And how it is giving the demos. From video, the notes are for the scenes that are left.
+  const { demoModes } = config;
+  const mode = demoModes && isDemoMode(demoModes, position?.mode) ? position.mode : demoModes?.defaultMode;
+  const recorded = isRecorded(demoModes, mode);
+  const scenes = useMemo(() => (recorded ? recordedScenes(whole, demoVideo) : whole), [whole, recorded]);
+  const sections = useMemo(() => (recorded ? recordedSections(config.sections?.[talk], whole, scenes) : config.sections?.[talk]), [config, talk, whole, scenes, recorded]);
   const [presence, setPresence] = useState<Presence>({ stages: 0, remotes: 0, audience: 0 });
   const [connected, setConnected] = useState(false);
   const [pairing, setPairing] = useState(false);
@@ -140,6 +151,26 @@ export function Remote({ token }: { token: string }) {
   const arranging = editing && wide;
   useAwake();
 
+  /** When the stage sent the newest place shown here. With modes, each can arrive twice, by the server and directly. */
+  const newest = useRef(-Infinity);
+  const hear = useCallback((place: RemotePosition) => {
+    if (place.at !== undefined) {
+      if (place.at < newest.current) return;
+      newest.current = place.at;
+    }
+    setPosition(place);
+  }, []);
+  // A talk with demo modes can still be driven from this computer with no server.
+  /** The video on stage, for the keys that work it. */
+  const playable = useRef<VideoReport | undefined>(undefined);
+  const { near, send: sendNear } = useLocalStage(token, demoModes !== undefined, hear);
+  const send = useCallback((command: RemoteCommand) => {
+    if (!demoModes) { sendCommand(token, command); return; }
+    const tagged = { ...command, id: newToken() };
+    sendNear(tagged);
+    sendCommand(token, tagged);
+  }, [token, demoModes, sendNear]);
+
   useEffect(() => {
     document.title = `Remote: ${config.title}`;
     return listen(token, 'remote', {
@@ -147,10 +178,10 @@ export function Remote({ token }: { token: string }) {
         setConnected(value);
         if (!value) setPresence({ stages: 0, remotes: 0, audience: 0 });
       },
-      onPosition: setPosition,
+      onPosition: hear,
       onPresence: setPresence,
     });
-  }, [token, config.title]);
+  }, [token, config.title, hear]);
 
   // Opened as a notes window on the presenting computer, it has the keyboard, and a clicker's
   // presses land here rather than on the stage. Pass them on. While the slide fills the window
@@ -161,8 +192,8 @@ export function Remote({ token }: { token: string }) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (maximised) {
         if (event.key === 'Escape') maximise(false);
-        else if (event.key === 'PageDown') sendCommand(token, { action: 'next' });
-        else if (event.key === 'PageUp') sendCommand(token, { action: 'previous' });
+        else if (event.key === 'PageDown') send({ action: 'next' });
+        else if (event.key === 'PageUp') send({ action: 'previous' });
         else return;
         event.preventDefault();
         return;
@@ -172,18 +203,22 @@ export function Remote({ token }: { token: string }) {
       const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
       if (typing && event.key !== 'PageDown' && event.key !== 'PageUp') return;
       switch (event.key) {
-        case 'PageDown': case 'ArrowRight': start(); sendCommand(token, { action: 'next' }); break;
-        case 'PageUp': case 'ArrowLeft': case 'Backspace': sendCommand(token, { action: 'previous' }); break;
-        case ' ': case 'Enter': if (onButton) return; start(); sendCommand(token, { action: 'next' }); break;
+        case 'PageDown': case 'ArrowRight': start(); send({ action: 'next' }); break;
+        case 'PageUp': case 'ArrowLeft': case 'Backspace': send({ action: 'previous' }); break;
+        case ' ': case 'Enter': if (onButton) return; start(); send({ action: 'next' }); break;
         // While the outline is open it has the keyboard; see engine/Outline.tsx.
         case 'o': case 'O': setOutlining(true); break;
+        // As on the stage, for a talk with demo modes.
+        case 'v': case 'V': if (!demoModes) return; send({ action: 'toggle-video' }); break;
+        case 'p': case 'P': if (!playable.current) return; send({ action: 'video', do: playable.current.state === 'playing' ? 'pause' : 'play' }); break;
+        case 'r': case 'R': if (!playable.current) return; send({ action: 'video', do: 'replay' }); break;
         default: return;
       }
       event.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [token, start, maximised, maximise]);
+  }, [send, start, maximised, maximise, demoModes]);
 
   /** How many clicks come before each scene, and how many the whole talk has. */
   const clicks = useMemo(() => {
@@ -196,7 +231,7 @@ export function Remote({ token }: { token: string }) {
     return { before, total };
   }, [scenes]);
 
-  const live = connected && presence.stages > 0;
+  const live = (connected && presence.stages > 0) || near;
   const index = position ? scenes.findIndex((scene) => scene.id === position.scene) : -1;
   const scene = index === -1 ? undefined : scenes[index];
   const step = position?.step ?? 0;
@@ -211,8 +246,11 @@ export function Remote({ token }: { token: string }) {
   // and on a paired phone once it is switched on in "Screens". Only a window the stage opened
   // shares what its demo shows with the stage; a phone's copy is its own.
   const local = window.opener !== null;
-  const shown = useMemo(() => (device.demos ? scenes : withoutDemos(scenes)), [device.demos, scenes]);
-  const isDemo = scene?.id.startsWith('demo-') ?? false;
+  const shown = useMemo(() => (device.demos || recorded ? scenes : withoutDemos(scenes)), [device.demos, recorded, scenes]);
+  const isDemo = scene !== undefined && isDemoScene(scene);
+  const onVideo = recorded && isDemo;
+  const video = position?.video?.scene === scene?.id ? position?.video : undefined;
+  playable.current = onVideo ? video : undefined;
   const done = scene ? (clicks.before[index] + step + 1) / clicks.total : 0;
 
   // The parts of the speaker view. On a laptop they sit on a board the presenter can rearrange;
@@ -233,12 +271,15 @@ export function Remote({ token }: { token: string }) {
         {scene.title}
         <span>{index + 1}/{scenes.length} - {step}/{scene.steps.length}</span>
       </p>
-      {isDemo && <p className="remote-demo">{local && device.demos ? 'Live demo: maximise the slide to drive it from here.' : 'Live demo: drive it on the laptop.'}</p>}
+      {isDemo && !recorded && !scene.Controls && <p className="remote-demo">{local && device.demos ? 'Live demo: maximise the slide to drive it from here.' : 'Live demo: drive it on the laptop.'}</p>}
       <p className="remote-note">{note ?? 'No notes for this step.'}</p>
     </>
   );
 
-  const status = !connected ? 'Connecting' : !live ? 'Waiting for the stage' : `Connected: ${cutLabel(config, talk)}`;
+  // Always in view on a laptop. A phone has no room for that, so there they scroll with the notes.
+  const sceneControls = scene?.Controls && !onVideo && <SceneControls key={scene.id} Controls={scene.Controls} allowed={device.demos} />;
+
+  const status = near && !connected ? 'No server: driving the stage in this browser' : !connected ? 'Connecting' : !live ? 'Waiting for the stage' : `Connected: ${cutLabel(config, talk)}`;
 
   return (
     <main className={['remote', maximised && 'maximised', arranging && 'editing'].filter(Boolean).join(' ')}>
@@ -273,18 +314,20 @@ export function Remote({ token }: { token: string }) {
           className={position?.audienceCode ? 'on' : undefined}
           aria-pressed={position?.audienceCode ?? false}
           disabled={!live}
-          onClick={() => sendCommand(token, { action: 'audience-code' })}
+          onClick={() => send({ action: 'audience-code' })}
         >
           {position?.audienceCode ? 'Hide audience code' : 'Show audience code'}
         </button>
         <label>
           Talk length
-          <select value={talk} disabled={!live} onChange={(event) => sendCommand(token, { action: 'talk', talk: event.target.value })}>
+          <select value={talk} disabled={!live} onChange={(event) => send({ action: 'talk', talk: event.target.value })}>
             {Object.keys(config.cuts).map((name) => <option key={name} value={name}>{/^\d+$/.test(name) ? `${name} minutes` : name}</option>)}
           </select>
         </label>
         {presence.audience > 0 && <span>{presence.audience} following</span>}
       </div>
+
+      {demoModes && <ModeButtons modes={demoModes} position={position} disabled={!live} onChoose={(name) => send({ action: 'mode', mode: name })} />}
 
       {arranging && (
         <div className="speaker-editbar">
@@ -319,6 +362,7 @@ export function Remote({ token }: { token: string }) {
         ) : (
           <div className="remote-view">
             {currentSlide}
+            {sceneControls}
             <section className="remote-notes">{whereAndNote}</section>
             {following && (
               <section className="remote-following">
@@ -345,11 +389,14 @@ export function Remote({ token }: { token: string }) {
         <button type="button" className="remote-restore" onClick={() => maximise(false)}>Notes (Esc)</button>
       )}
 
+      {wide && sceneControls}
+      {onVideo && <VideoControls video={video} disabled={!live} onAct={(action) => send({ action: 'video', do: action })} />}
+
       <footer className="remote-buttons">
-        <button type="button" className="remote-back" disabled={!live} onClick={() => sendCommand(token, { action: 'previous' })}>
+        <button type="button" className="remote-back" disabled={!live} onClick={() => send({ action: 'previous' })}>
           Back
         </button>
-        <button type="button" className="remote-next" disabled={!live} onClick={() => { timer.start(); sendCommand(token, { action: 'next' }); }}>
+        <button type="button" className="remote-next" disabled={!live} onClick={() => { timer.start(); send({ action: 'next' }); }}>
           Next
         </button>
       </footer>
@@ -359,11 +406,12 @@ export function Remote({ token }: { token: string }) {
           scenes={shown}
           current={{ scene: Math.max(index, 0), step: index === -1 ? 0 : step }}
           // The stage is sent there; this window follows when the stage says where it is.
-          onPick={(place) => { if (live) sendCommand(token, { action: 'goto', scene: shown[place.scene].id, step: place.step }); }}
+          onPick={(place) => { if (live) send({ action: 'goto', scene: shown[place.scene].id, step: place.step }); }}
           onClose={() => setOutlining(false)}
-          live={(s) => s.id.startsWith('demo-')}
-          sections={config.sections?.[talk]}
-          label={cutLabel(config, talk)}
+          live={isDemoScene}
+          liveLabel={recorded ? 'Video' : undefined}
+          sections={sections}
+          label={`${cutLabel(config, talk)}${recorded && demoModes && mode ? ` · ${demoModes.modes[mode].label}` : ''}`}
         />
       )}
       {listing && <Devices onClose={() => setListing(false)} />}

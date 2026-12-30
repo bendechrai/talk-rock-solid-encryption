@@ -17,6 +17,8 @@
 import { createHash } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { streamSSE } from 'hono/streaming';
+import { isDemoMode } from '../src/modes.ts';
+import type { DemoModeState } from './modes.ts';
 
 type Role = 'stage' | 'remote' | 'audience';
 type Send = (event: string, data: string) => void;
@@ -58,6 +60,12 @@ function followToken(token: string): string {
 const HEARTBEAT_MS = 20_000;
 
 const ACTIONS = ['next', 'previous', 'goto', 'audience-code', 'talk'] as const;
+/** Further actions for a talk with demo modes. */
+const MODE_ACTIONS = ['mode', 'toggle-video', 'video'] as const;
+const VIDEO_STATES = ['loading', 'playing', 'paused', 'ended', 'missing'];
+const SCENE = /^[A-Za-z0-9_-]{1,64}$/;
+
+const seconds = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 86_400 ? value : 0);
 
 interface Place {
   scene: string;
@@ -84,6 +92,23 @@ function parsePosition(body: unknown): (Place & { audienceCode: boolean; talk?: 
   };
 }
 
+/** What the stage of a talk with demo modes adds to its position: the mode, how the video is doing, and which videos it holds. */
+function parseModes(body: unknown, modes: DemoModeState) {
+  const { at, mode, modeSaved, video, videos } = body as { at?: unknown; mode?: unknown; modeSaved?: unknown; video?: unknown; videos?: unknown };
+  const { scene, state, time, duration, reason } = (video ?? {}) as Record<string, unknown>;
+  const { ready, total, missing } = (videos ?? {}) as Record<string, unknown>;
+  return {
+    ...(typeof at === 'number' && Number.isFinite(at) ? { at } : {}),
+    ...(isDemoMode(modes.config, mode) ? { mode, modeSaved: modeSaved !== false } : {}),
+    ...(typeof scene === 'string' && SCENE.test(scene) && VIDEO_STATES.includes(state as string)
+      ? { video: { scene, state, time: seconds(time), duration: seconds(duration), ...(reason === 'reduced-motion' || reason === 'blocked' ? { reason } : {}) } }
+      : {}),
+    ...(typeof ready === 'number' && typeof total === 'number' && Array.isArray(missing)
+      ? { videos: { ready: seconds(ready), total: seconds(total), missing: missing.filter((id): id is string => typeof id === 'string' && SCENE.test(id)).slice(0, 100) } }
+      : {}),
+  };
+}
+
 /** Told when a stream opens; returns what to call when it closes. */
 type OnListener = (c: Context, role: Role) => () => void;
 
@@ -95,9 +120,11 @@ export interface RemoteOptions {
   onFinished?: () => void;
   /** Told when a presenter's stage moves back off the last slide after reaching it, as in a rehearsal. */
   onResumed?: () => void;
+  /** The talk's demo mode, if it has modes. Adds `/mode`, which anyone may read and only the presenter may change. */
+  modes?: DemoModeState;
 }
 
-export function createRemote({ onListener, isPresenter, onFinished, onResumed }: RemoteOptions = {}): Hono {
+export function createRemote({ onListener, isPresenter, onFinished, onResumed, modes }: RemoteOptions = {}): Hono {
   const channels = new Map<string, Channel>();
   let opened = 0;
   /** Whether a presenter's stage is on the last slide, as far as this server has heard. */
@@ -131,8 +158,27 @@ export function createRemote({ onListener, isPresenter, onFinished, onResumed }:
       if (!channel.presented || count(channel, 'stage') === 0) continue;
       if (!found || channel.moved > found.moved || (channel.moved === found.moved && channel.opened > found.opened)) found = channel;
     }
-    return c.json({ follow: found?.follow ?? null });
+    return c.json({ follow: found?.follow ?? null, ...(modes ? { mode: modes.mode } : {}) });
   });
+
+  if (modes) {
+    // Every open stage hears of a change from here, and tells its own notes, phones and followers.
+    modes.watch((status) => {
+      for (const channel of channels.values()) broadcast(channel, 'mode', JSON.stringify(status), ['stage']);
+    });
+    remote.get('/mode', (c) => {
+      c.header('cache-control', 'no-store');
+      return c.json(modes.read());
+    });
+    // A token is not enough here, only one of the presenter's own browsers. A paired phone asks the
+    // stage with a command, as it does for everything else, and the stage asks here.
+    remote.post('/mode', async (c) => {
+      if (!isPresenter?.(c)) return c.json({ error: 'Presenter only' }, 403);
+      const body: unknown = await c.req.json().catch(() => null);
+      if (!modes.set((body as { mode?: unknown } | null)?.mode)) return c.json({ error: `mode must be one of ${Object.keys(modes.config.modes).join(', ')}` }, 400);
+      return c.json(modes.read());
+    });
+  }
 
   remote.get('/:token/events', (c) => {
     const token = c.req.param('token');
@@ -181,6 +227,7 @@ export function createRemote({ onListener, isPresenter, onFinished, onResumed }:
 
       joined.listeners.add(listener);
       if (role === 'stage') listener.send('follow', JSON.stringify({ token: joined.follow }));
+      if (role === 'stage' && modes) listener.send('mode', JSON.stringify(modes.read()));
       if (joined.position) listener.send('position', joined.position);
       if (role === 'audience' && joined.demo) listener.send('demo', joined.demo);
       presence(joined);
@@ -213,7 +260,7 @@ export function createRemote({ onListener, isPresenter, onFinished, onResumed }:
     }
     const before = channel.position === null ? null : parsePlace(JSON.parse(channel.position));
     if (before && (before.scene !== position.scene || before.step !== position.step)) channel.moved = ++opened;
-    channel.position = JSON.stringify(position);
+    channel.position = JSON.stringify(modes ? { ...position, ...parseModes(body, modes) } : position);
     broadcast(channel, 'position', channel.position, ['remote', 'audience']);
     return c.json({ ok: true });
   });
@@ -237,20 +284,32 @@ export function createRemote({ onListener, isPresenter, onFinished, onResumed }:
     if (!channel) return c.json({ error: 'Unknown token' }, 404);
     const body: unknown = await c.req.json().catch(() => null);
     const action = (body as { action?: unknown } | null)?.action;
-    if (typeof action !== 'string' || !(ACTIONS as readonly string[]).includes(action)) {
-      return c.json({ error: 'action must be next, previous, goto, audience-code or talk' }, 400);
+    const actions: readonly string[] = modes ? [...ACTIONS, ...MODE_ACTIONS] : ACTIONS;
+    if (typeof action !== 'string' || !actions.includes(action)) {
+      return c.json({ error: modes ? `action must be one of ${actions.join(', ')}` : 'action must be next, previous, goto, audience-code or talk' }, 400);
     }
+    // The notes window sends some commands twice, once this way and once straight to the stage; this tells the stage so.
+    const { id } = body as { id?: unknown };
+    const tag = modes && typeof id === 'string' && SCENE.test(id) ? { id } : {};
     if (action === 'goto') {
       const place = parsePlace(body);
       if (!place) return c.json({ error: 'goto needs { scene, step }' }, 400);
-      broadcast(channel, 'command', JSON.stringify({ action, ...place }), ['stage']);
+      broadcast(channel, 'command', JSON.stringify({ action, ...place, ...tag }), ['stage']);
     } else if (action === 'talk') {
       // Which cut of the talk to give. The stage knows the names; here it only has to look like one.
       const talk = (body as { talk?: unknown }).talk;
       if (typeof talk !== 'string' || !/^[a-z0-9-]{1,16}$/.test(talk)) return c.json({ error: 'talk needs { talk }' }, 400);
-      broadcast(channel, 'command', JSON.stringify({ action, talk }), ['stage']);
+      broadcast(channel, 'command', JSON.stringify({ action, talk, ...tag }), ['stage']);
+    } else if (action === 'mode') {
+      const { mode } = body as { mode?: unknown };
+      if (!modes || !isDemoMode(modes.config, mode)) return c.json({ error: 'mode needs { mode }, one the talk has' }, 400);
+      broadcast(channel, 'command', JSON.stringify({ action, mode, ...tag }), ['stage']);
+    } else if (action === 'video') {
+      const verb = (body as { do?: unknown }).do;
+      if (verb !== 'play' && verb !== 'pause' && verb !== 'replay') return c.json({ error: 'video needs { do }: play, pause or replay' }, 400);
+      broadcast(channel, 'command', JSON.stringify({ action, do: verb, ...tag }), ['stage']);
     } else {
-      broadcast(channel, 'command', JSON.stringify({ action }), ['stage']);
+      broadcast(channel, 'command', JSON.stringify({ action, ...tag }), ['stage']);
     }
     return c.json({ ok: true });
   });

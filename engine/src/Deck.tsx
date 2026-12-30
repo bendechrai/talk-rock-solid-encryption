@@ -7,10 +7,16 @@
  */
 import gsap from 'gsap';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AudienceCode } from './remote/AudienceCode.tsx';
+import { keepPasswordManagersOut } from './demo/noAutofill.ts';
 import { showDemo, useDemoBroadcast } from './remote/demoMirror.ts';
-import { listen, remoteUrl, type RemoteCommand, type RemotePosition } from './remote/link.ts';
+import { VideoContext, type VideoLink } from './demo/DemoVideo.tsx';
+import { videoOrder, videoShelf } from './demo/videoShelf.ts';
+import { isRecorded, recordedMode } from './modes.ts';
+import { isDemoScene, nearest } from './recorded.ts';
+import { listen, remoteUrl, type RemoteCommand, type RemotePosition, type VideoAction, type VideoReport } from './remote/link.ts';
+import type { KeptMode, ModeKeeper } from './remote/modeKeeper.ts';
 import { useStageRemote } from './remote/useStageRemote.ts';
 import { Outline, type OutlineSection } from './Outline.tsx';
 import { Stage } from './Stage.tsx';
@@ -30,10 +36,28 @@ function after(a: Position, b: Position): boolean {
   return a.scene > b.scene || (a.scene === b.scene && a.step > b.step);
 }
 
-function fromHash(scenes: Scene[]): Position {
+/** Where the address says to be. A scene of the `whole` cut that is not being shown leads to the next that is. */
+function fromHash(scenes: Scene[], whole: Scene[]): Position {
   const [, id, step] = window.location.hash.split('/');
-  const scene = scenes.findIndex((s) => s.id === id);
-  return scene === -1 ? { scene: 0, step: 0 } : clamp(scenes, { scene, step: Number(step) || 0 });
+  const place = nearest(scenes, whole, id, Number(step) || 0);
+  return place ? clamp(scenes, place) : { scene: 0, step: 0 };
+}
+
+const NOTHING_KEPT = () => () => undefined;
+
+/** The scenes the deck is showing, and where a change of demo mode moved it from, if it had to. */
+interface Listing {
+  scenes: Scene[];
+  /** Changed modes on a scene the new one leaves out: where that was, and the scene it went to instead. */
+  moved?: { id: string; step: number; to: string };
+}
+
+/** The same place after the list of scenes changes under it, by the scene's id. */
+function carry(from: Scene[], to: Scene[], whole: Scene[], position: Position): Position {
+  const { id } = from[position.scene];
+  const place = nearest(to, whole, id, position.step) ?? nearest(to, from, id, position.step) ?? { scene: 0, step: 0 };
+  const next = clamp(to, place);
+  return next.scene === position.scene && next.step === position.step ? position : next;
 }
 
 /** Reduced motion asks for a still stage. The audits ask for it too, so their pictures repeat. */
@@ -48,7 +72,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 /** A tap on something that does a job of its own (a demo's buttons and fields) must not also turn the page. */
 function isInteractive(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('button, a, input, textarea, select, summary, label, [role="button"]') !== null;
+  return target instanceof Element && target.closest('button, a, input, textarea, select, summary, label, video[controls], [role="button"]') !== null;
 }
 
 /** Space and Enter on a focused button should press the button, not advance. */
@@ -62,7 +86,7 @@ function isControl(target: EventTarget | null): boolean {
  * presenter's notes window: it shows the place it is given and never moves by itself, so every key
  * and click belongs to whatever is on the slide.
  */
-export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, follow, mirror, still = false }: {
+export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, follow, mirror, still = false, keeper, whole = scenes }: {
   scenes: Scene[]; follow?: string; mirror?: RemotePosition | null;
   /** How the outline groups this cut's scenes. */
   sections?: OutlineSection[];
@@ -79,13 +103,30 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
   onTalk?: (talk: string) => void;
   /** With `mirror`: jump to each place instead of playing the step that leads to it. */
   still?: boolean;
+  /** The talk's demo mode, for the stage and those following or visiting. A talk without modes has none. */
+  keeper?: ModeKeeper;
+  /** Every scene of this cut, when `scenes` leaves some out because of the demo mode. */
+  whole?: Scene[];
 }) {
   const config = useTalk();
   const waiting = visitor === 'waiting';
   const copy = follow !== undefined || mirror !== undefined || visitor !== undefined;
   const fixed = mirror !== undefined;
   // A copy inside the notes window leaves the address bar alone: there are two of them in it.
-  const [position, setPosition] = useState<Position>(() => (mirror !== undefined || follow !== undefined || waiting ? { scene: 0, step: 0 } : fromHash(scenes)));
+  const [placed, setPosition] = useState<Position>(() => (mirror !== undefined || follow !== undefined || waiting ? { scene: 0, step: 0 } : fromHash(scenes, whole)));
+  let position = placed;
+  // Changing the demo mode changes which scenes there are, in the middle of the talk. Stay on the same
+  // one, or go to the next if it is left out, and come back if the mode is changed back before moving on.
+  const [listing, setListing] = useState<Listing>({ scenes });
+  if (listing.scenes !== scenes) {
+    const { id } = listing.scenes[placed.scene];
+    const { moved } = listing;
+    const back = moved?.to === id && placed.step === 0 ? scenes.findIndex((s) => s.id === moved.id) : -1;
+    position = moved && back !== -1 ? clamp(scenes, { scene: back, step: moved.step }) : carry(listing.scenes, scenes, whole, placed);
+    const to = scenes[position.scene].id;
+    setListing({ scenes, moved: to !== id && back === -1 ? { id, step: placed.step, to } : undefined });
+    if (position !== placed) setPosition(position);
+  }
   const [blank, setBlank] = useState(false);
   /** Set when the browser refused to open the notes window, to offer it as a link instead. */
   const [notesBlocked, setNotesBlocked] = useState(false);
@@ -113,6 +154,48 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
 
   const scene = scenes[position.scene];
 
+  // The places kept outside the state follow the scenes too. This has to run before the effects below.
+  const carried = useRef(scenes);
+  useLayoutEffect(() => {
+    const from = carried.current;
+    if (from === scenes) return;
+    carried.current = scenes;
+    current.current = position;
+    if (covered.current) covered.current = carry(from, scenes, whole, covered.current);
+    if (stageAt.current) stageAt.current = carry(from, scenes, whole, stageAt.current);
+  });
+
+  // Demo modes. The stage plays a recorded demo's video and says how it is going; the others keep to it.
+  const kept = useSyncExternalStore<KeptMode | undefined>(keeper?.subscribe ?? NOTHING_KEPT, () => keeper?.read());
+  const recorded = isRecorded(keeper?.modes, kept?.mode);
+  const presenting = keeper !== undefined && !copy;
+  /** The way to work the video on stage, while there is one. */
+  const player = useRef<((action: VideoAction) => void) | null>(null);
+  const [reported, setReport] = useState<VideoReport>();
+  /** What the stage says its video is doing, on a follower's copy. */
+  const [lead, setLead] = useState<VideoReport>();
+  const ownVideo = recorded && reported?.scene === scene.id ? reported : undefined;
+  const mirrored = mirror?.video;
+  const videoLink = useMemo((): VideoLink => {
+    if (fixed) return { role: still ? 'preview' : 'mirror', lead: mirrored?.scene === scene.id ? mirrored : undefined };
+    if (follow !== undefined) {
+      const waitingForStage: VideoReport = { scene: scene.id, state: 'loading', time: 0, duration: 0 };
+      return { role: 'follower', lead: !synced ? undefined : lead?.scene === scene.id ? lead : waitingForStage };
+    }
+    if (visitor !== undefined) return { role: 'reader' };
+    return { role: 'stage', attach: (act) => { player.current = act; }, onReport: setReport };
+  }, [fixed, still, mirrored, follow, synced, lead, visitor, scene.id]);
+
+  // The stage holds every video of the cut, whatever the mode, because it may have to go to video
+  // with no server to get one from.
+  const offersVideo = presenting && live && recordedMode(keeper.modes) !== undefined;
+  const videos = useSyncExternalStore(videoShelf.subscribe, videoShelf.readiness);
+  const at = whole.findIndex((s) => s.id === scene.id);
+  useEffect(() => {
+    if (!offersVideo) return;
+    videoShelf.want(videoOrder(whole.flatMap((s, index) => (isDemoScene(s) && !s.audienceOnly ? [{ id: s.id, at: index }] : [])), at));
+  }, [offersVideo, whole, at]);
+
   // The audit scripts in presentation/audit read this to visit every step of every scene.
   useEffect(() => {
     (window as unknown as { __deck?: unknown }).__deck = scenes.map((s) => ({
@@ -131,6 +214,7 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
       setSynced(inStep.current);
     }
     if (target.scene === current.current.scene && target.step === current.current.step) return;
+    setListing((was) => (was.moved ? { scenes: was.scenes } : was));
     animateNext.current = animate;
     current.current = target;
     setPosition(target);
@@ -156,18 +240,32 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
     else if (command.action === 'previous') previous();
     else if (command.action === 'audience-code') setAudienceCode((value) => !value);
     else if (command.action === 'talk') onTalk?.(command.talk);
+    else if (command.action === 'mode') keeper?.choose(command.mode);
+    else if (command.action === 'toggle-video') keeper?.toggle();
+    else if (command.action === 'video') player.current?.(command.do);
     else {
-      const index = scenes.findIndex((s) => s.id === command.scene);
-      if (index !== -1) moveTo({ scene: index, step: command.step });
+      const place = nearest(scenes, whole, command.scene, command.step);
+      if (place) moveTo(place);
     }
-  }, [scenes, next, previous, moveTo, onTalk]);
-  const remote = useStageRemote({ scene: scene.id, step: position.step, audienceCode, talk, finished: position.scene === scenes.length - 1 }, onCommand, !copy);
+  }, [scenes, whole, next, previous, moveTo, onTalk, keeper]);
+  const remote = useStageRemote({
+    scene: scene.id, step: position.step, audienceCode, talk, finished: position.scene === scenes.length - 1,
+    ...(presenting ? { mode: kept?.mode, modeSaved: kept?.saved, video: ownVideo, videos: offersVideo ? videos : undefined } : {}),
+  }, onCommand, !copy, presenting ? (status) => keeper.heard(status) : undefined);
   const { pair } = remote;
   // While a demo is on stage, the audience is sent what it looks like.
   useDemoBroadcast(stage, remote.token, scene.id, !copy);
   useEffect(() => {
     if (live && !copy) pair();
   }, [live, copy, pair]);
+
+  // A live demo's fields are left alone by password managers, so none puts a pop-up on the projector.
+  const sceneBox = useRef<HTMLDivElement>(null);
+  const isDemo = isDemoScene(scene);
+  useEffect(() => {
+    if (!isDemo || !sceneBox.current) return;
+    return keepPasswordManagersOut(sceneBox.current);
+  }, [isDemo, scene.id]);
 
   // An audience member's copy goes where the stage goes, until they go back to look at something.
   useEffect(() => {
@@ -179,6 +277,13 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
           onTalk?.(place.talk);
           return;
         }
+        if (keeper && place.mode !== undefined && place.mode !== keeper.read().mode) {
+          // The scenes change with the mode, and listening again then brings this same place back.
+          const relisted = isRecorded(keeper.modes, place.mode) !== isRecorded(keeper.modes, keeper.read().mode);
+          keeper.adopt(place.mode);
+          if (relisted) return;
+        }
+        if (keeper) setLead(place.video);
         const index = scenes.findIndex((s) => s.id === place.scene);
         if (index === -1) return;
         const reached = clamp(scenes, { scene: index, step: place.step });
@@ -194,7 +299,7 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
         }
       },
     });
-  }, [follow, scenes, moveTo, talk, onTalk]);
+  }, [follow, scenes, moveTo, talk, onTalk, keeper]);
 
   // The copy in the notes window is put wherever that window says.
   const mirrorScene = mirror?.scene;
@@ -278,10 +383,10 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
 
   useEffect(() => {
     if (fixed) return;
-    const onHashChange = () => moveTo(fromHash(scenes));
+    const onHashChange = () => moveTo(fromHash(scenes, whole));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [scenes, moveTo, fixed]);
+  }, [scenes, whole, moveTo, fixed]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -306,6 +411,10 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
         // While the outline is open it has the keyboard; see Outline.tsx.
         case 'o': case 'O': case 'Escape': if (typing || !canOutline) return; setOutline(true); break;
         case 'a': case 'A': if (typing || copy) return; pair(); setAudienceCode((value) => !value); break;
+        // For a talk with demo modes: V for video in place of the demos, and back; P and R work the video.
+        case 'v': case 'V': if (typing || !presenting) return; keeper.toggle(); break;
+        case 'p': case 'P': if (typing || !ownVideo) return; player.current?.(ownVideo.state === 'playing' ? 'pause' : 'play'); break;
+        case 'r': case 'R': if (typing || !ownVideo) return; player.current?.('replay'); break;
         case 'f': case 'F':
           if (typing) return;
           if (document.fullscreenElement) void document.exitFullscreen();
@@ -317,7 +426,7 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [scenes, next, previous, moveTo, pair, openNotes, copy, fixed, canOutline]);
+  }, [scenes, next, previous, moveTo, pair, openNotes, copy, fixed, canOutline, keeper, presenting, ownVideo]);
 
   // On a touch screen with no keyboard, a tap on the right two thirds advances and a tap on the
   // left third goes back. Mice are left alone: the demos are full of things to click.
@@ -350,8 +459,8 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
   return (
     <>
       <Stage ref={stage}>
-        <div className="scene" key={scene.id}>
-          <scene.View />
+        <div className="scene" key={scene.id} ref={sceneBox}>
+          <VideoContext value={videoLink}><scene.View /></VideoContext>
         </div>
         {audienceCode && remote.follow && position.scene === 0 && <AudienceCode follow={remote.follow} beside />}
         {config.url && <div className="talk-url">{config.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>}
@@ -382,9 +491,10 @@ export function Deck({ scenes, sections, talk, onTalk, live = false, visitor, fo
           current={position}
           onPick={(place) => moveTo(place)}
           onClose={() => setOutline(false)}
-          live={(s) => s.id.startsWith('demo-')}
+          live={isDemoScene}
+          liveLabel={recorded ? 'Video' : undefined}
           sections={sections}
-          label={talk ? cutLabel(config, talk) : undefined}
+          label={talk ? `${cutLabel(config, talk)}${recorded && kept ? ` · ${keeper?.modes.modes[kept.mode].label}` : ''}` : undefined}
         />
       )}
       {blank && <div className="blank" />}
